@@ -16,16 +16,16 @@
         extend: {
           fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
           colors: {
-            bg: '#0b0f17',
-            surface: '#111827',
-            panel: '#0f172a',
-            hover: '#1b2434',
-            border: '#1f2937',
-            borderSoft: '#263244',
-            txt: '#e5e7eb',
-            muted: '#94a3b8',
-            accent: '#3b82f6',
-            accentHover: '#2563eb'
+            bg: '#0d1016',
+            surface: '#141821',
+            hover: '#1b2130',
+            border: '#232a38',
+            txt: '#e8ecf4',
+            muted: '#8a95a8',
+            running: '#22c55e',
+            idle: '#f59e0b',
+            down: '#ef4444',
+            accent: '#3b82f6'
           }
         }
       }
@@ -36,19 +36,20 @@
     html, body {
       margin: 0;
       padding: 0;
-      background-color: #0b0f17;
-      color: #e5e7eb;
+      background-color: #0d1016;
+      color: #e8ecf4;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       overflow-x: hidden;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    /* Custom subtle scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0b0f17; }
-    ::-webkit-scrollbar-thumb { background: #263244; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #334155; }
-
+    ::-webkit-scrollbar-track { background: #0d1016; }
+    ::-webkit-scrollbar-thumb { background: #232a38; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334059; }
+    /* Sidebar collapse transitions */
     #sidebar {
-      width: 240px;
+      width: 220px;
       transition: width 0.2s ease, transform 0.25s ease;
     }
     #sidebar.desktop-collapsed {
@@ -56,7 +57,7 @@
       overflow: hidden;
       border-right-width: 0;
     }
-    @media (max-width: 1023px) {
+    @media (max-width: 767px) {
       #sidebar {
         position: fixed;
         top: 0;
@@ -70,76 +71,63 @@
         transform: translateX(0);
       }
     }
-
+    /* Smooth modal animation */
     .modal-backdrop {
-      background: rgba(5, 8, 15, 0.76);
+      background: rgba(5, 8, 13, 0.72);
       backdrop-filter: blur(4px);
-    }
-    .modal-panel {
-      animation: modalIn 0.16s ease-out;
-    }
-    @keyframes modalIn {
-      from { opacity: 0; transform: scale(0.96) translateY(6px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
     }
     .status-dot {
       width: 7px;
       height: 7px;
       border-radius: 9999px;
       display: inline-block;
-      flex-shrink: 0;
     }
     @keyframes pulse-soft {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
+      50% { opacity: 0.45; }
     }
     .pulse-live { animation: pulse-soft 2s ease-in-out infinite; }
     @keyframes spin {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-    .spin { animation: spin 0.75s linear infinite; }
-    /* Dark native date picker icon */
-    input[type="date"]::-webkit-calendar-picker-indicator {
-      filter: invert(0.8);
-      cursor: pointer;
-    }
+    .spin { animation: spin 0.8s linear infinite; }
   </style>
 </head>
 <body class="bg-bg text-txt antialiased">
   <div class="flex min-h-screen w-full relative">
     <!-- Mobile Backdrop -->
-    <div id="mobileBackdrop" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden" onclick="closeMobileSidebar()"></div>
+    <div id="mobileBackdrop" class="fixed inset-0 bg-black/60 z-40 hidden md:hidden" onclick="closeMobileSidebar()"></div>
 
     <!-- Collapsible Left Sidebar -->
-    <aside id="sidebar" class="bg-panel border-r border-border flex flex-col shrink-0 select-none">
+    <aside id="sidebar" class="bg-surface border-r border-border flex flex-col shrink-0 select-none">
       <div class="h-14 px-4 flex items-center gap-2.5 border-b border-border whitespace-nowrap">
-        <div class="w-8 h-8 rounded-lg bg-accent/15 border border-accent/30 flex items-center justify-center shrink-0">
+        <div class="w-7 h-7 rounded-lg bg-accent/15 border border-accent/30 flex items-center justify-center shrink-0">
           <svg class="w-4 h-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/>
           </svg>
         </div>
         <div class="flex flex-col leading-tight">
-          <span class="text-sm font-semibold tracking-tight text-white">ProdMon</span>
-          <span class="text-[10px] text-muted font-medium tracking-widest uppercase">MONITORING PABRIK</span>
+          <span class="text-sm font-semibold tracking-tight text-txt">ProdMon</span>
+          <span class="text-[10px] text-muted uppercase tracking-wider">Monitoring Pabrik</span>
         </div>
       </div>
 
       <nav class="flex-1 p-3 space-y-1 overflow-y-auto whitespace-nowrap">
-        <button data-nav="overview" onclick="navigate('overview')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <button data-nav="overview" onclick="navigate('overview')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
           <span>Ringkasan</span>
         </button>
-        <button data-nav="workorders" onclick="navigate('workorders')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <button data-nav="workorders" onclick="navigate('workorders')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
           <span>Work Order</span>
         </button>
-        <button data-nav="downtime" onclick="navigate('downtime')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
+        <button data-nav="downtime" onclick="navigate('downtime')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
           <span>Downtime</span>
         </button>
         <div class="pt-3 mt-3 border-t border-border">
-          <button data-nav="settings" onclick="navigate('settings')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
+          <button data-nav="settings" onclick="navigate('settings')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
             <span>Pengaturan API</span>
           </button>
@@ -147,40 +135,44 @@
       </nav>
 
       <div class="p-3 border-t border-border whitespace-nowrap">
-        <div class="px-3 py-2 rounded-lg bg-bg border border-border text-[11px] text-muted flex items-center justify-between">
-          <span>Toggle Sidebar</span>
-          <kbd class="px-1.5 py-0.5 rounded bg-hover text-txt font-mono text-[10px] border border-borderSoft">Ctrl+B</kbd>
+        <div class="px-3 py-2 rounded-lg bg-bg/70 border border-border text-[11px] text-muted flex items-center justify-between">
+          <span>Shortcut Sidebar</span>
+          <kbd class="px-1.5 py-0.5 rounded bg-hover text-txt font-mono text-[10px] border border-border">Ctrl+B</kbd>
         </div>
       </div>
     </aside>
 
     <!-- Main Content Area -->
     <div class="flex-1 flex flex-col min-w-0">
-      <!-- Topbar -->
+      <!-- Top Header Bar -->
       <header class="sticky top-0 z-30 h-14 bg-bg/90 backdrop-blur-md border-b border-border px-3 sm:px-5 flex items-center gap-2 sm:gap-3">
-        <button id="sidebarToggleBtn" onclick="toggleSidebar()" title="Toggle Sidebar (Ctrl+B)" class="w-9 h-9 rounded-lg flex items-center justify-center text-muted hover:text-white hover:bg-hover border border-transparent hover:border-border transition-colors shrink-0">
+        <!-- Sidebar Toggle -->
+        <button id="sidebarToggleBtn" onclick="toggleSidebar()" title="Toggle Sidebar (Ctrl+B)" class="w-9 h-9 rounded-lg flex items-center justify-center text-muted hover:text-txt hover:bg-hover border border-transparent hover:border-border transition-colors shrink-0">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
         </button>
 
+        <!-- Global Search -->
         <div class="relative flex-1 max-w-md min-w-0">
           <svg class="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="globalSearch" type="text" oninput="handleSearch(this.value)" placeholder="Cari mesin, WO, produk, operator..." class="w-full h-9 pl-9 pr-3 rounded-lg bg-surface border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent transition-colors" />
         </div>
 
         <div class="flex items-center gap-2 ml-auto shrink-0">
-          <!-- Connection Status Pill -->
-          <button onclick="navigate('settings')" id="modePill" class="hidden sm:flex items-center gap-2 h-8 px-3 rounded-full bg-surface border border-border text-xs font-medium hover:bg-hover transition-colors whitespace-nowrap" title="Klik untuk atur koneksi Google Apps Script">
-            <span id="modeDot" class="status-dot bg-amber-500"></span>
-            <span id="modeLabel" class="text-txt tabular-nums">Demo Mode</span>
+          <!-- Mode Status Pill -->
+          <button onclick="navigate('settings')" id="modePill" class="hidden sm:flex items-center gap-2 h-8 px-2.5 rounded-full bg-surface border border-border text-xs font-medium hover:bg-hover transition-colors" title="Klik untuk atur API">
+            <span id="modeDot" class="status-dot bg-idle"></span>
+            <span id="modeLabel" class="text-txt">Demo</span>
+            <span class="text-border">|</span>
+            <span id="lastUpdatedLabel" class="text-muted tabular-nums">--:--</span>
           </button>
 
           <!-- Refresh Button -->
-          <button id="refreshBtn" onclick="fetchAllData(true)" title="Muat ulang data dari backend" class="w-9 h-9 rounded-lg flex items-center justify-center bg-surface border border-border text-muted hover:text-white hover:bg-hover transition-colors">
+          <button id="refreshBtn" onclick="fetchData(true)" title="Muat ulang data" class="w-9 h-9 rounded-lg flex items-center justify-center bg-surface border border-border text-muted hover:text-txt hover:bg-hover transition-colors">
             <svg id="refreshIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
           </button>
 
-          <!-- Primary CTA -->
-          <button onclick="openDowntimeModal()" class="h-9 px-3 sm:px-3.5 rounded-lg bg-accent hover:bg-accentHover text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap">
+          <!-- Primary Action Button -->
+          <button onclick="openDowntimeModal()" class="h-9 px-3 sm:px-3.5 rounded-lg bg-accent hover:bg-blue-500 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
             <span class="hidden sm:inline">Lapor Downtime</span>
             <span class="sm:hidden">Lapor</span>
@@ -188,86 +180,84 @@
         </div>
       </header>
 
-      <!-- Workspace -->
-      <main class="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-5 min-w-0">
+      <!-- Main Workspace -->
+      <main class="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-5">
         <!-- Demo Mode Banner -->
-        <div id="demoBanner" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-300">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="status-dot bg-amber-500"></span>
-            <span><strong>Mode Demo</strong> aktif — data disimpan sementara di browser. Hubungkan URL Google Apps Script (<code class="font-mono">/exec</code>) untuk sinkronisasi real-time.</span>
+        <div id="demoBanner" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-idle/10 border border-idle/25 text-xs text-idle">
+          <div class="flex items-center gap-2">
+            <span class="status-dot bg-idle shrink-0"></span>
+            <span>Mode <strong>Demo</strong> aktif — data yang ditampilkan adalah simulasi. Hubungkan URL Google Apps Script di Pengaturan API untuk data real-time.</span>
           </div>
-          <button onclick="navigate('settings')" class="underline hover:text-amber-200 font-medium whitespace-nowrap">Pengaturan API &rarr;</button>
+          <button onclick="navigate('settings')" class="underline hover:text-amber-300 font-medium whitespace-nowrap">Atur API &rarr;</button>
         </div>
 
-        <!-- VIEW 1: RINGKASAN -->
+        <!-- VIEW 1: RINGKASAN (OVERVIEW) -->
         <section id="view-overview" class="space-y-5">
           <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 class="text-xl font-semibold tracking-tight text-white">Ringkasan Produksi</h1>
-              <p class="text-xs text-muted mt-0.5">Pantau performa output, status mesin, reject, dan kelola data mesin langsung.</p>
+              <h1 class="text-xl font-semibold tracking-tight text-txt">Ringkasan Produksi</h1>
+              <p class="text-xs text-muted mt-0.5">Pemantauan performa lini produksi &amp; status mesin secara ringkas.</p>
             </div>
             <div class="flex items-center gap-2 text-xs text-muted sm:hidden">
-              <span id="modeDotMobile" class="status-dot bg-amber-500"></span>
-              <span id="modeLabelMobile" class="tabular-nums">Demo Mode</span>
+              <span id="modeDotMobile" class="status-dot bg-idle"></span>
+              <span id="modeLabelMobile">Demo</span>
+              <span>&middot;</span>
+              <span id="lastUpdatedMobile" class="tabular-nums">--:--</span>
             </div>
           </div>
 
-          <!-- 4 KPI Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <!-- Total Output -->
-            <div class="bg-surface border border-border rounded-xl p-4 hover:border-borderSoft transition-colors">
+          <!-- 4 Minimalist KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-surface border border-border rounded-xl p-4 hover:bg-hover/60 transition-colors">
               <div class="flex items-center justify-between text-xs text-muted mb-2">
-                <span>Total Output</span>
-                <svg class="w-4 h-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
+                <span>Rata-rata OEE</span>
+                <svg class="w-4 h-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
               </div>
-              <div id="kpiOutput" class="text-2xl font-semibold text-white tabular-nums tracking-tight">0 <span class="text-sm font-normal text-muted">/ 0</span></div>
-              <div class="mt-2.5 h-1.5 w-full bg-bg rounded-full overflow-hidden">
-                <div id="kpiOutputBar" class="h-full bg-accent rounded-full transition-all duration-500" style="width: 0%"></div>
-              </div>
-              <div id="kpiOutputPct" class="text-[11px] text-muted mt-1.5 tabular-nums">0.0% pencapaian target</div>
+              <div id="kpiOee" class="text-2xl font-semibold tabular-nums tracking-tight">0.0%</div>
+              <div id="kpiOeeSub" class="text-[11px] text-muted mt-1">Target minimal: 85%</div>
             </div>
 
-            <!-- Mesin Running -->
-            <div class="bg-surface border border-border rounded-xl p-4 hover:border-borderSoft transition-colors">
+            <div class="bg-surface border border-border rounded-xl p-4 hover:bg-hover/60 transition-colors">
               <div class="flex items-center justify-between text-xs text-muted mb-2">
-                <span>Mesin Running</span>
-                <svg class="w-4 h-4 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+                <span>Output / Target</span>
+                <svg class="w-4 h-4 text-running" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
               </div>
-              <div id="kpiRunning" class="text-2xl font-semibold text-white tabular-nums tracking-tight">0 <span class="text-sm font-normal text-muted">/ 0</span></div>
-              <div id="kpiRunningBreakdown" class="flex flex-wrap items-center gap-1.5 mt-2.5 text-[11px]"></div>
+              <div id="kpiOutput" class="text-2xl font-semibold tabular-nums tracking-tight">0 <span class="text-sm font-normal text-muted">/ 0 pcs</span></div>
+              <div class="mt-2 h-1.5 w-full bg-bg rounded-full overflow-hidden">
+                <div id="kpiOutputBar" class="h-full bg-running rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <div id="kpiOutputPct" class="text-[11px] text-muted mt-1 tabular-nums">0% tercapai</div>
             </div>
 
-            <!-- Total Reject -->
-            <div class="bg-surface border border-border rounded-xl p-4 hover:border-borderSoft transition-colors">
+            <div class="bg-surface border border-border rounded-xl p-4 hover:bg-hover/60 transition-colors">
               <div class="flex items-center justify-between text-xs text-muted mb-2">
-                <span>Total Reject</span>
-                <svg class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>
+                <span>Mesin Aktif</span>
+                <svg class="w-4 h-4 text-running" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
               </div>
-              <div id="kpiReject" class="text-2xl font-semibold text-white tabular-nums tracking-tight">0 <span class="text-sm font-normal text-muted">pcs</span></div>
-              <div id="kpiRejectRate" class="text-[11px] text-muted mt-2.5 tabular-nums">0.00% dari output</div>
+              <div id="kpiActive" class="text-2xl font-semibold tabular-nums tracking-tight">0<span class="text-sm font-normal text-muted"> / 8</span></div>
+              <div id="kpiActiveSub" class="text-[11px] text-muted mt-1">0 Idle &middot; 0 Down</div>
             </div>
 
-            <!-- Downtime Aktif -->
-            <div class="bg-surface border border-border rounded-xl p-4 hover:border-borderSoft transition-colors">
+            <div class="bg-surface border border-border rounded-xl p-4 hover:bg-hover/60 transition-colors">
               <div class="flex items-center justify-between text-xs text-muted mb-2">
-                <span>Downtime Aktif</span>
-                <svg class="w-4 h-4 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                <span>Total Downtime</span>
+                <svg class="w-4 h-4 text-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
               </div>
-              <div id="kpiDowntime" class="text-2xl font-semibold text-white tabular-nums tracking-tight">0 <span class="text-sm font-normal text-muted">menit</span></div>
-              <div id="kpiDowntimeSub" class="text-[11px] text-muted mt-2.5 tabular-nums">0 tiket aktif (Open / In Progress)</div>
+              <div id="kpiDowntime" class="text-2xl font-semibold tabular-nums tracking-tight">0 <span class="text-sm font-normal text-muted">menit</span></div>
+              <div id="kpiDowntimeSub" class="text-[11px] text-muted mt-1">0 kejadian tercatat</div>
             </div>
           </div>
 
-          <!-- Chart Card -->
+          <!-- Chart Card: Output vs Target -->
           <div class="bg-surface border border-border rounded-xl p-4 sm:p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
-                <h2 class="text-sm font-semibold text-white">Output vs Target per Mesin</h2>
-                <p class="text-[11px] text-muted">Perbandingan realisasi produksi terhadap target pada masing-masing mesin.</p>
+                <h2 class="text-sm font-semibold text-txt">Output vs Target per Mesin</h2>
+                <p class="text-[11px] text-muted">Perbandingan realisasi produksi (pcs) terhadap target shift berjalan.</p>
               </div>
               <div class="flex items-center gap-4 text-[11px] text-muted">
                 <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-accent inline-block"></span>Output</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#263244] inline-block"></span>Target</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#2b3447] inline-block"></span>Target</span>
               </div>
             </div>
             <div id="chartWrapper" class="relative w-full h-64 sm:h-72">
@@ -275,36 +265,34 @@
             </div>
           </div>
 
-          <!-- Data Mesin Table -->
+          <!-- Machines Table Card -->
           <div class="bg-surface border border-border rounded-xl overflow-hidden">
             <div class="p-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-sm font-semibold text-white mr-1">Data Mesin</h2>
-                <div id="machineFilterPills" class="flex items-center gap-1.5 flex-wrap"></div>
+                <h2 class="text-sm font-semibold text-txt mr-2">Status Mesin</h2>
+                <div id="statusFilterPills" class="flex items-center gap-1.5 flex-wrap">
+                  <button data-filter="Semua" onclick="setMachineFilter('Semua')" class="filter-pill px-2.5 py-1 rounded-full text-xs font-medium border transition-colors">Semua</button>
+                  <button data-filter="Running" onclick="setMachineFilter('Running')" class="filter-pill px-2.5 py-1 rounded-full text-xs font-medium border transition-colors">Running</button>
+                  <button data-filter="Idle" onclick="setMachineFilter('Idle')" class="filter-pill px-2.5 py-1 rounded-full text-xs font-medium border transition-colors">Idle</button>
+                  <button data-filter="Down" onclick="setMachineFilter('Down')" class="filter-pill px-2.5 py-1 rounded-full text-xs font-medium border transition-colors">Down</button>
+                </div>
               </div>
-              <div class="flex items-center gap-2">
-                <button onclick="exportMachinesCSV()" class="h-8 px-3 rounded-lg bg-bg border border-border text-xs font-medium text-muted hover:text-white hover:bg-hover flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  <span>Export CSV</span>
-                </button>
-                <button onclick="openMachineModal()" class="h-8 px-3 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
-                  <span>Tambah Mesin</span>
-                </button>
-              </div>
+              <button onclick="exportMachinesCSV()" class="h-8 px-3 rounded-lg bg-bg border border-border text-xs font-medium text-muted hover:text-txt hover:bg-hover flex items-center gap-1.5 transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Export CSV</span>
+              </button>
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse min-w-[860px]">
+              <table class="w-full text-left border-collapse min-w-[720px]">
                 <thead>
-                  <tr class="border-b border-border text-[11px] uppercase tracking-wider text-muted bg-panel/60">
+                  <tr class="border-b border-border text-[11px] uppercase tracking-wider text-muted bg-bg/40">
                     <th class="py-2.5 px-4 font-medium">Mesin</th>
-                    <th class="py-2.5 px-4 font-medium">Area</th>
+                    <th class="py-2.5 px-4 font-medium">Line</th>
                     <th class="py-2.5 px-4 font-medium">Status</th>
-                    <th class="py-2.5 px-4 font-medium w-48">Capaian</th>
-                    <th class="py-2.5 px-4 font-medium text-right">Reject</th>
+                    <th class="py-2.5 px-4 font-medium w-44">OEE</th>
+                    <th class="py-2.5 px-4 font-medium text-right">Output / Target</th>
                     <th class="py-2.5 px-4 font-medium">Operator</th>
                     <th class="py-2.5 px-4 font-medium text-right">Update</th>
-                    <th class="py-2.5 px-4 font-medium text-right w-24">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="machinesTableBody" class="divide-y divide-border text-sm"></tbody>
@@ -315,42 +303,21 @@
 
         <!-- VIEW 2: WORK ORDER -->
         <section id="view-workorders" class="space-y-5 hidden">
-          <div class="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 class="text-xl font-semibold tracking-tight text-white">Work Order</h1>
-              <p class="text-xs text-muted mt-0.5">Kelola perintah kerja produksi, progres, status, dan deadline.</p>
-            </div>
+          <div>
+            <h1 class="text-xl font-semibold tracking-tight text-txt">Work Order</h1>
+            <p class="text-xs text-muted mt-0.5">Daftar perintah kerja produksi aktif dan progres pencapaiannya.</p>
           </div>
-
-          <!-- Compact Summary Bar -->
-          <div id="woSummaryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-
           <div class="bg-surface border border-border rounded-xl overflow-hidden">
-            <div class="p-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
-              <div id="woFilterPills" class="flex items-center gap-1.5 flex-wrap"></div>
-              <div class="flex items-center gap-2">
-                <button onclick="exportWorkOrdersCSV()" class="h-8 px-3 rounded-lg bg-bg border border-border text-xs font-medium text-muted hover:text-white hover:bg-hover flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  <span>Export CSV</span>
-                </button>
-                <button onclick="openWorkOrderModal()" class="h-8 px-3 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
-                  <span>Tambah WO</span>
-                </button>
-              </div>
-            </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse min-w-[860px]">
+              <table class="w-full text-left border-collapse min-w-[680px]">
                 <thead>
-                  <tr class="border-b border-border text-[11px] uppercase tracking-wider text-muted bg-panel/60">
+                  <tr class="border-b border-border text-[11px] uppercase tracking-wider text-muted bg-bg/40">
                     <th class="py-2.5 px-4 font-medium">No. WO</th>
                     <th class="py-2.5 px-4 font-medium">Mesin</th>
                     <th class="py-2.5 px-4 font-medium">Produk</th>
-                    <th class="py-2.5 px-4 font-medium w-48">Progress</th>
+                    <th class="py-2.5 px-4 font-medium w-56">Progress</th>
                     <th class="py-2.5 px-4 font-medium">Status</th>
-                    <th class="py-2.5 px-4 font-medium text-right">Deadline</th>
-                    <th class="py-2.5 px-4 font-medium text-right">Update</th>
-                    <th class="py-2.5 px-4 font-medium text-right w-24">Aksi</th>
+                    <th class="py-2.5 px-4 font-medium text-right">Target Tanggal</th>
                   </tr>
                 </thead>
                 <tbody id="workOrdersTableBody" class="divide-y divide-border text-sm"></tbody>
@@ -363,40 +330,32 @@
         <section id="view-downtime" class="space-y-5 hidden">
           <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 class="text-xl font-semibold tracking-tight text-white">Log Downtime</h1>
-              <p class="text-xs text-muted mt-0.5">Catat gangguan mesin, kategori kendala, durasi, dan status penyelesaian.</p>
+              <h1 class="text-xl font-semibold tracking-tight text-txt">Log Downtime</h1>
+              <p class="text-xs text-muted mt-0.5">Riwayat gangguan mesin dan durasi henti produksi.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportDowntimeCSV()" class="h-9 px-3 rounded-lg bg-surface border border-border text-xs font-medium text-muted hover:text-txt hover:bg-hover flex items-center gap-1.5 transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Export CSV</span>
+              </button>
+              <button onclick="openDowntimeModal()" class="h-9 px-3.5 rounded-lg bg-accent hover:bg-blue-500 text-white text-xs font-medium flex items-center gap-1.5 transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Lapor Downtime</span>
+              </button>
             </div>
           </div>
 
-          <!-- Compact Summary Bar -->
-          <div id="dtSummaryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-
           <div class="bg-surface border border-border rounded-xl overflow-hidden">
-            <div class="p-4 border-b border-border flex flex-wrap items-center justify-between gap-3">
-              <div id="dtFilterPills" class="flex items-center gap-1.5 flex-wrap"></div>
-              <div class="flex items-center gap-2">
-                <button onclick="exportDowntimeCSV()" class="h-8 px-3 rounded-lg bg-bg border border-border text-xs font-medium text-muted hover:text-white hover:bg-hover flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  <span>Export CSV</span>
-                </button>
-                <button onclick="openDowntimeModal()" class="h-8 px-3 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
-                  <span>Lapor Downtime</span>
-                </button>
-              </div>
-            </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse min-w-[880px]">
+              <table class="w-full text-left border-collapse min-w-[700px]">
                 <thead>
-                  <tr class="border-b border-border text-[11px] uppercase tracking-wider text-muted bg-panel/60">
-                    <th class="py-2.5 px-4 font-medium">ID</th>
+                  <tr class="border-b border-border text-[11px] uppercase tracking-wider text-muted bg-bg/40">
+                    <th class="py-2.5 px-4 font-medium">Waktu</th>
                     <th class="py-2.5 px-4 font-medium">Mesin</th>
-                    <th class="py-2.5 px-4 font-medium">Kategori</th>
-                    <th class="py-2.5 px-4 font-medium">Keterangan</th>
+                    <th class="py-2.5 px-4 font-medium">Alasan / Kendala</th>
                     <th class="py-2.5 px-4 font-medium text-right">Durasi</th>
+                    <th class="py-2.5 px-4 font-medium">Pelapor</th>
                     <th class="py-2.5 px-4 font-medium">Status</th>
-                    <th class="py-2.5 px-4 font-medium text-right">Waktu</th>
-                    <th class="py-2.5 px-4 font-medium text-right w-24">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="downtimeTableBody" class="divide-y divide-border text-sm"></tbody>
@@ -408,65 +367,40 @@
         <!-- VIEW 4: PENGATURAN API -->
         <section id="view-settings" class="space-y-5 hidden">
           <div>
-            <h1 class="text-xl font-semibold tracking-tight text-white">Pengaturan API</h1>
-            <p class="text-xs text-muted mt-0.5">Hubungkan frontend GitHub Pages ini ke Web App Google Apps Script (<code class="font-mono text-accent">Code.gs</code>) Anda.</p>
+            <h1 class="text-xl font-semibold tracking-tight text-txt">Pengaturan API</h1>
+            <p class="text-xs text-muted mt-0.5">Hubungkan dashboard GitHub Pages ini dengan backend Google Apps Script Web App Anda.</p>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <!-- Form Card -->
             <div class="lg:col-span-2 bg-surface border border-border rounded-xl p-5 space-y-4">
               <div>
-                <label for="apiUrlInput" class="block text-xs font-medium text-txt mb-1.5">Web App URL (<code class="text-accent">/exec</code>)</label>
+                <label for="apiUrlInput" class="block text-xs font-medium text-txt mb-1.5">URL Web App Google Apps Script (<code class="text-accent">/exec</code>)</label>
                 <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full h-10 px-3 rounded-lg bg-bg border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent" />
-                <p class="text-[11px] text-muted mt-1.5">Harus diawali <code class="text-txt">https://</code>. Konfigurasi disimpan di browser pada <code class="text-txt">localStorage</code> (<code class="text-txt">prodmon_config_v2</code>).</p>
+                <p class="text-[11px] text-muted mt-1.5">Kosongkan kolom ini untuk kembali menggunakan Mode Demo. URL disimpan secara lokal di browser (<code class="text-txt">localStorage</code>).</p>
               </div>
 
               <div>
-                <label for="autoRefreshSelect" class="block text-xs font-medium text-txt mb-1.5">Interval Auto-Refresh</label>
-                <select id="autoRefreshSelect" onchange="updateAutoRefreshFromSettings()" class="w-full sm:w-56 h-10 px-3 rounded-lg bg-bg border border-border text-sm text-txt focus:outline-none focus:border-accent">
-                  <option value="0">Mati</option>
-                  <option value="30">30 detik</option>
-                  <option value="60">60 detik</option>
-                  <option value="300">5 menit</option>
+                <label for="autoRefreshSelect" class="block text-xs font-medium text-txt mb-1.5">Auto-Refresh Data</label>
+                <select id="autoRefreshSelect" class="w-full sm:w-56 h-10 px-3 rounded-lg bg-bg border border-border text-sm text-txt focus:outline-none focus:border-accent">
+                  <option value="0">Mati (Off)</option>
+                  <option value="30">Setiap 30 detik</option>
+                  <option value="60">Setiap 60 detik</option>
                 </select>
               </div>
 
               <div class="flex flex-wrap items-center gap-2 pt-2">
-                <button id="saveApiBtn" onclick="saveAndConnectApi()" class="h-9 px-4 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors">
-                  <span>Simpan &amp; Hubungkan</span>
-                </button>
-                <button onclick="fetchAllData(true)" class="h-9 px-4 rounded-lg bg-bg border border-border hover:bg-hover text-xs font-medium text-txt transition-colors">Muat Ulang Data</button>
-                <button onclick="disconnectToDemo()" class="h-9 px-4 rounded-lg bg-bg border border-border hover:bg-hover text-xs font-medium text-muted hover:text-white transition-colors">Putuskan &amp; Mode Demo</button>
+                <button onclick="saveApiSettings()" class="h-9 px-4 rounded-lg bg-accent hover:bg-blue-500 text-white text-xs font-medium transition-colors">Simpan &amp; Sinkronkan</button>
+                <button onclick="resetApiSettings()" class="h-9 px-4 rounded-lg bg-bg border border-border hover:bg-hover text-xs font-medium text-muted hover:text-txt transition-colors">Gunakan Mode Demo</button>
               </div>
             </div>
 
-            <!-- Diagnostics Card -->
-            <div class="bg-surface border border-border rounded-xl p-5 space-y-4">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-semibold text-white">Diagnostik Koneksi</h3>
-                <span id="diagStatusBadge"></span>
-              </div>
-              <div class="space-y-2 text-xs">
-                <div class="flex items-center justify-between py-1.5 border-b border-border">
-                  <span class="text-muted">Update Terakhir</span>
-                  <span id="diagUpdatedAt" class="text-txt tabular-nums font-medium">-</span>
-                </div>
-                <div class="flex items-center justify-between py-1.5 border-b border-border">
-                  <span class="text-muted">Baris Mesin</span>
-                  <span id="diagCountMesin" class="text-txt tabular-nums font-medium">0</span>
-                </div>
-                <div class="flex items-center justify-between py-1.5 border-b border-border">
-                  <span class="text-muted">Baris WorkOrders</span>
-                  <span id="diagCountWO" class="text-txt tabular-nums font-medium">0</span>
-                </div>
-                <div class="flex items-center justify-between py-1.5">
-                  <span class="text-muted">Baris Downtime</span>
-                  <span id="diagCountDT" class="text-txt tabular-nums font-medium">0</span>
-                </div>
-              </div>
-              <div class="p-3 rounded-lg bg-panel border border-border text-[11px] text-muted space-y-1.5 leading-relaxed">
-                <div><strong class="text-txt">GET</strong> <code class="text-accent">/exec</code> &rarr; JSON <code class="text-txt">{ ok, updated_at, data }</code></div>
-                <div><strong class="text-txt">POST</strong> <code class="text-txt">text/plain;charset=utf-8</code> &rarr; bebas CORS preflight</div>
+            <div class="bg-surface border border-border rounded-xl p-5 space-y-3">
+              <h3 class="text-sm font-semibold text-txt">Format Endpoint Backend</h3>
+              <div class="text-xs text-muted space-y-2 leading-relaxed">
+                <p><strong class="text-txt">GET</strong> <code class="text-accent">?action=all</code><br/>Mengembalikan JSON: <code class="text-txt">{ ok, updatedAt, machines, workOrders, downtime }</code></p>
+                <p><strong class="text-txt">POST</strong> (<code class="text-txt">text/plain;charset=utf-8</code>)<br/>Body JSON string untuk menghindari CORS preflight:</p>
+                <pre class="p-2.5 rounded-lg bg-bg border border-border text-[11px] text-txt overflow-x-auto">{ "action": "logDowntime", "machineId": "MC-03", "reason": "...", "durationMin": 20, "reporter": "Budi" }</pre>
+                <pre class="p-2.5 rounded-lg bg-bg border border-border text-[11px] text-txt overflow-x-auto">{ "action": "updateStatus", "machineId": "MC-03", "status": "Running" }</pre>
               </div>
             </div>
           </div>
@@ -475,199 +409,65 @@
     </div>
   </div>
 
-  <!-- MODAL: MESIN (CREATE / EDIT) -->
-  <div id="machineModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="if(event.target===this) closeModal('machineModal')">
-    <div class="modal-panel w-full max-w-lg bg-surface border border-borderSoft rounded-2xl shadow-2xl overflow-hidden">
+  <!-- Modal: Lapor Downtime -->
+  <div id="downtimeModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-md bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-border flex items-center justify-between">
-        <h3 id="machineModalTitle" class="text-sm font-semibold text-white">Tambah Mesin</h3>
-        <button onclick="closeModal('machineModal')" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-white hover:bg-hover text-lg">&times;</button>
+        <h3 class="text-sm font-semibold text-txt">Lapor Downtime Baru</h3>
+        <button onclick="closeDowntimeModal()" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-txt hover:bg-hover">&times;</button>
       </div>
-      <form id="machineForm" onsubmit="submitMachineForm(event)" class="p-5 space-y-3.5">
-        <input type="hidden" id="mcMode" value="create" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">ID Mesin <span class="text-[10px]">(opsional)</span></label>
-            <input id="mcId" type="text" placeholder="Otomatis: MC-..." class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent disabled:opacity-60 tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Area / Line <span class="text-red-400">*</span></label>
-            <input id="mcArea" type="text" list="areaSuggestions" required placeholder="Line A" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent" />
-            <datalist id="areaSuggestions">
-              <option value="Line A"></option>
-              <option value="Line B"></option>
-              <option value="Line C"></option>
-              <option value="Line D"></option>
-            </datalist>
-          </div>
+      <form id="downtimeForm" onsubmit="submitDowntime(event)" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-muted mb-1">Mesin</label>
+          <select id="dtMachine" required class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt focus:outline-none focus:border-accent"></select>
         </div>
         <div>
-          <label class="block text-xs font-medium text-muted mb-1">Nama Mesin <span class="text-red-400">*</span></label>
-          <input id="mcNama" type="text" required placeholder="Contoh: CNC Milling 03" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent" />
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Status</label>
-            <select id="mcStatus" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt focus:outline-none focus:border-accent">
-              <option value="Running">Running</option>
-              <option value="Idle">Idle</option>
-              <option value="Downtime">Downtime</option>
-              <option value="Maintenance">Maintenance</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Operator</label>
-            <input id="mcOperator" type="text" placeholder="Nama operator" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent" />
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Target</label>
-            <input id="mcTarget" type="number" min="0" value="500" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt tabular-nums focus:outline-none focus:border-accent" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Output</label>
-            <input id="mcOutput" type="number" min="0" value="0" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt tabular-nums focus:outline-none focus:border-accent" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Reject</label>
-            <input id="mcReject" type="number" min="0" value="0" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt tabular-nums focus:outline-none focus:border-accent" />
-          </div>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('machineModal')" class="h-9 px-4 rounded-lg bg-bg border border-border text-xs font-medium text-muted hover:text-white hover:bg-hover transition-colors">Batal</button>
-          <button id="mcSubmitBtn" type="submit" class="h-9 px-4 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60">Simpan Mesin</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL: WORK ORDER (CREATE / EDIT) -->
-  <div id="woModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="if(event.target===this) closeModal('woModal')">
-    <div class="modal-panel w-full max-w-lg bg-surface border border-borderSoft rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-border flex items-center justify-between">
-        <h3 id="woModalTitle" class="text-sm font-semibold text-white">Tambah Work Order</h3>
-        <button onclick="closeModal('woModal')" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-white hover:bg-hover text-lg">&times;</button>
-      </div>
-      <form id="woForm" onsubmit="submitWorkOrderForm(event)" class="p-5 space-y-3.5">
-        <input type="hidden" id="woMode" value="create" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">No. WO <span class="text-[10px]">(opsional)</span></label>
-            <input id="woId" type="text" placeholder="Otomatis: WO-..." class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent disabled:opacity-60 tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Mesin <span class="text-red-400">*</span></label>
-            <select id="woMesinId" required class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt focus:outline-none focus:border-accent"></select>
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-muted mb-1">Produk <span class="text-red-400">*</span></label>
-          <input id="woProduk" type="text" required placeholder="Contoh: Bracket Alumunium A2" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent" />
+          <label class="block text-xs font-medium text-muted mb-1">Alasan / Kendala</label>
+          <input id="dtReason" type="text" required placeholder="Contoh: Sensor proximity error / Ganti mold" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-muted mb-1">Target</label>
-            <input id="woTarget" type="number" min="0" value="500" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt tabular-nums focus:outline-none focus:border-accent" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Selesai</label>
-            <input id="woSelesai" type="number" min="0" value="0" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt tabular-nums focus:outline-none focus:border-accent" />
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Status</label>
-            <select id="woStatus" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt focus:outline-none focus:border-accent">
-              <option value="Menunggu">Menunggu</option>
-              <option value="Berjalan">Berjalan</option>
-              <option value="Tertunda">Tertunda</option>
-              <option value="Selesai">Selesai</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Deadline</label>
-            <input id="woDeadline" type="date" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt tabular-nums focus:outline-none focus:border-accent" />
-          </div>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('woModal')" class="h-9 px-4 rounded-lg bg-bg border border-border text-xs font-medium text-muted hover:text-white hover:bg-hover transition-colors">Batal</button>
-          <button id="woSubmitBtn" type="submit" class="h-9 px-4 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60">Simpan Work Order</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL: DOWNTIME (CREATE / EDIT) -->
-  <div id="dtModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="if(event.target===this) closeModal('dtModal')">
-    <div class="modal-panel w-full max-w-lg bg-surface border border-borderSoft rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-border flex items-center justify-between">
-        <h3 id="dtModalTitle" class="text-sm font-semibold text-white">Lapor Downtime</h3>
-        <button onclick="closeModal('dtModal')" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-white hover:bg-hover text-lg">&times;</button>
-      </div>
-      <form id="dtForm" onsubmit="submitDowntimeForm(event)" class="p-5 space-y-3.5">
-        <input type="hidden" id="dtMode" value="create" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">ID Tiket <span class="text-[10px]">(opsional)</span></label>
-            <input id="dtId" type="text" placeholder="Otomatis: DT-..." class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent disabled:opacity-60 tabular-nums" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Mesin <span class="text-red-400">*</span></label>
-            <select id="dtMesinId" required class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt focus:outline-none focus:border-accent"></select>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-muted mb-1">Kategori</label>
-            <select id="dtKategori" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt focus:outline-none focus:border-accent">
-              <option value="Mekanikal">Mekanikal</option>
-              <option value="Elektrikal">Elektrikal</option>
-              <option value="Material">Material</option>
-              <option value="Operator">Operator</option>
-              <option value="Maintenance">Maintenance</option>
-              <option value="Lainnya">Lainnya</option>
-            </select>
-          </div>
-          <div>
             <label class="block text-xs font-medium text-muted mb-1">Durasi (menit)</label>
-            <input id="dtDurasi" type="number" min="0" value="30" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt tabular-nums focus:outline-none focus:border-accent" />
+            <input id="dtDuration" type="number" min="1" required value="15" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt tabular-nums focus:outline-none focus:border-accent" />
           </div>
           <div>
             <label class="block text-xs font-medium text-muted mb-1">Status</label>
             <select id="dtStatus" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt focus:outline-none focus:border-accent">
               <option value="Open">Open</option>
               <option value="In Progress">In Progress</option>
-              <option value="Closed">Closed</option>
+              <option value="Resolved">Resolved</option>
             </select>
           </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-muted mb-1">Keterangan <span class="text-red-400">*</span></label>
-          <textarea id="dtKeterangan" rows="3" required placeholder="Jelaskan detail gangguan atau tindakan yang dilakukan..." class="w-full p-3 rounded-lg bg-bg border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent resize-none"></textarea>
+          <label class="block text-xs font-medium text-muted mb-1">Pelapor</label>
+          <input id="dtReporter" type="text" required placeholder="Nama operator / teknisi" class="w-full h-9 px-3 rounded-lg bg-bg border border-border text-sm text-txt placeholder:text-muted focus:outline-none focus:border-accent" />
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('dtModal')" class="h-9 px-4 rounded-lg bg-bg border border-border text-xs font-medium text-muted hover:text-white hover:bg-hover transition-colors">Batal</button>
-          <button id="dtSubmitBtn" type="submit" class="h-9 px-4 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60">Simpan Laporan</button>
+          <button type="button" onclick="closeDowntimeModal()" class="h-9 px-4 rounded-lg bg-bg border border-border text-xs font-medium text-muted hover:text-txt hover:bg-hover transition-colors">Batal</button>
+          <button id="dtSubmitBtn" type="submit" class="h-9 px-4 rounded-lg bg-accent hover:bg-blue-500 text-white text-xs font-medium transition-colors">Simpan Laporan</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: KONFIRMASI HAPUS -->
-  <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="if(event.target===this) closeModal('deleteModal')">
-    <div class="modal-panel w-full max-w-sm bg-surface border border-borderSoft rounded-2xl shadow-2xl overflow-hidden">
-      <div class="p-5 space-y-3">
-        <div class="w-10 h-10 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-        </div>
-        <div>
-          <h3 class="text-sm font-semibold text-white">Konfirmasi Hapus Data</h3>
-          <p class="text-xs text-muted mt-1 leading-relaxed">Anda yakin ingin menghapus <strong id="deleteTargetLabel" class="text-white"></strong> dari sheet <code id="deleteTargetSheet" class="text-accent font-mono"></code>? Tindakan ini tidak dapat dibatalkan.</p>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('deleteModal')" class="h-9 px-4 rounded-lg bg-bg border border-border text-xs font-medium text-muted hover:text-white hover:bg-hover transition-colors">Batal</button>
-          <button id="confirmDeleteBtn" onclick="executeDelete()" class="h-9 px-4 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60">Hapus Data</button>
-        </div>
+  <!-- Modal: Ubah Status Mesin -->
+  <div id="statusModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-xs bg-surface border border-border rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-border flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-txt">Ubah Status <span id="statusModalMachine" class="text-accent"></span></h3>
+        <button onclick="closeStatusModal()" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-txt hover:bg-hover">&times;</button>
+      </div>
+      <div class="p-4 space-y-2">
+        <button onclick="applyMachineStatus('Running')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-bg border border-border hover:border-running/50 hover:bg-running/10 text-sm font-medium transition-colors">
+          <span class="status-dot bg-running"></span> Running
+        </button>
+        <button onclick="applyMachineStatus('Idle')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-bg border border-border hover:border-idle/50 hover:bg-idle/10 text-sm font-medium transition-colors">
+          <span class="status-dot bg-idle"></span> Idle
+        </button>
+        <button onclick="applyMachineStatus('Down')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-bg border border-border hover:border-down/50 hover:bg-down/10 text-sm font-medium transition-colors">
+          <span class="status-dot bg-down"></span> Down
+        </button>
       </div>
     </div>
   </div>
@@ -677,313 +477,124 @@
 
   <script>
     // =========================================================================
-    // STORAGE & DEMO SEED DATA (EXACT 1:1 MATCH WITH Code.gs)
+    // KONFIGURASI BACKEND GOOGLE APPS SCRIPT
+    // Isi DEFAULT_API_URL dengan URL Web App GAS (/exec) jika ingin default Live
     // =========================================================================
-    const CONFIG_KEY = 'prodmon_config_v2';
-    const SIDEBAR_KEY = 'prodmon_sidebar_collapsed_v2';
+    const DEFAULT_API_URL = "";
 
-    const SEED_DATA = {
-      updated_at: '2026-12-27 08:35',
-      Mesin: [
-        { id: 'MC-01', nama: 'CNC Milling 01', area: 'Line A', status: 'Running', target: 500, output: 420, reject: 8, operator: 'Budi', updated_at: '2026-12-27 08:30' },
-        { id: 'MC-02', nama: 'CNC Milling 02', area: 'Line A', status: 'Running', target: 500, output: 465, reject: 5, operator: 'Andi', updated_at: '2026-12-27 08:30' },
-        { id: 'MC-03', nama: 'Injection Press 01', area: 'Line B', status: 'Idle', target: 800, output: 610, reject: 12, operator: 'Siti', updated_at: '2026-12-27 08:20' },
-        { id: 'MC-04', nama: 'Injection Press 02', area: 'Line B', status: 'Downtime', target: 800, output: 310, reject: 15, operator: 'Rizal', updated_at: '2026-12-27 07:45' },
-        { id: 'MC-05', nama: 'Stamping 01', area: 'Line C', status: 'Running', target: 1000, output: 890, reject: 9, operator: 'Dedi', updated_at: '2026-12-27 08:32' },
-        { id: 'MC-06', nama: 'Stamping 02', area: 'Line C', status: 'Maintenance', target: 1000, output: 500, reject: 6, operator: 'Eko', updated_at: '2026-12-27 07:10' },
-        { id: 'MC-07', nama: 'Assembly 01', area: 'Line D', status: 'Running', target: 600, output: 540, reject: 4, operator: 'Rina', updated_at: '2026-12-27 08:28' },
-        { id: 'MC-08', nama: 'Packaging 01', area: 'Line D', status: 'Running', target: 1200, output: 1110, reject: 3, operator: 'Agus', updated_at: '2026-12-27 08:35' }
+    const STORAGE_KEYS = {
+      apiUrl: 'prodmon_api_url',
+      autoRefresh: 'prodmon_auto_refresh',
+      sidebarCollapsed: 'prodmon_sidebar_collapsed'
+    };
+
+    // Data Demo Realistis (Indonesia)
+    const DEMO_DATA = {
+      ok: true,
+      updatedAt: new Date().toISOString(),
+      machines: [
+        { id: 'MC-01', line: 'Line A', status: 'Running', oee: 91.4, output: 1420, target: 1500, operator: 'Budi Santoso', updated: '13:18' },
+        { id: 'MC-02', line: 'Line A', status: 'Running', oee: 87.2, output: 1310, target: 1500, operator: 'Andi Wijaya', updated: '13:19' },
+        { id: 'MC-03', line: 'Line B', status: 'Down',    oee: 54.6, output: 680,  target: 1200, operator: 'Rizal Hakim', updated: '13:12' },
+        { id: 'MC-04', line: 'Line B', status: 'Running', oee: 89.0, output: 1090, target: 1200, operator: 'Dedi Kurnia', updated: '13:20' },
+        { id: 'MC-05', line: 'Line C', status: 'Idle',    oee: 71.5, output: 740,  target: 1000, operator: 'Siti Rahma',  updated: '13:05' },
+        { id: 'MC-06', line: 'Line C', status: 'Running', oee: 84.8, output: 880,  target: 1000, operator: 'Eko Prasetyo', updated: '13:19' },
+        { id: 'MC-07', line: 'Line D', status: 'Running', oee: 93.1, output: 1680, target: 1800, operator: 'Agus Salim',  updated: '13:20' },
+        { id: 'MC-08', line: 'Line D', status: 'Idle',    oee: 76.0, output: 1320, target: 1800, operator: 'Hendra Gunawan', updated: '13:10' }
       ],
-      WorkOrders: [
-        { id: 'WO-101', mesin_id: 'MC-01', produk: 'Bracket Alumunium A2', target: 500, selesai: 420, status: 'Berjalan', deadline: '2026-12-27', updated_at: '2026-12-27 08:30' },
-        { id: 'WO-102', mesin_id: 'MC-04', produk: 'Housing Sensor B1', target: 800, selesai: 310, status: 'Tertunda', deadline: '2026-12-27', updated_at: '2026-12-27 07:45' },
-        { id: 'WO-103', mesin_id: 'MC-05', produk: 'Cover Plate C9', target: 1000, selesai: 890, status: 'Berjalan', deadline: '2026-12-28', updated_at: '2026-12-27 08:32' }
+      workOrders: [
+        { woNumber: 'WO-2026-0841', machineId: 'MC-01', product: 'Bracket Steel A4', progress: 1420, target: 1500, status: 'Running', targetDate: '27 Des 2026' },
+        { woNumber: 'WO-2026-0842', machineId: 'MC-02', product: 'Housing Cover B2', progress: 1310, target: 1500, status: 'Running', targetDate: '27 Des 2026' },
+        { woNumber: 'WO-2026-0843', machineId: 'MC-03', product: 'Gear Shaft 12mm',  progress: 680,  target: 1200, status: 'Tertunda', targetDate: '28 Des 2026' },
+        { woNumber: 'WO-2026-0844', machineId: 'MC-04', product: 'Flange Nut M10',   progress: 1090, target: 1200, status: 'Running', targetDate: '27 Des 2026' },
+        { woNumber: 'WO-2026-0845', machineId: 'MC-05', product: 'Spacer Ring 8mm',  progress: 740,  target: 1000, status: 'Idle',    targetDate: '28 Des 2026' },
+        { woNumber: 'WO-2026-0846', machineId: 'MC-07', product: 'Panel Clip C9',    progress: 1680, target: 1800, status: 'Hampir Selesai', targetDate: '27 Des 2026' }
       ],
-      Downtime: [
-        { id: 'DT-001', mesin_id: 'MC-04', kategori: 'Mekanikal', keterangan: 'Sensor tekanan oli bermasalah', durasi_menit: 45, status: 'Open', created_at: '2026-12-27 07:45' },
-        { id: 'DT-002', mesin_id: 'MC-06', kategori: 'Maintenance', keterangan: 'Ganti oli dan kalibrasi rutin', durasi_menit: 90, status: 'In Progress', created_at: '2026-12-27 07:10' }
+      downtime: [
+        { time: '13:02', machineId: 'MC-03', reason: 'Tekanan hidrolik turun di bawah batas', durationMin: 35, reporter: 'Rizal Hakim', status: 'Open' },
+        { time: '11:45', machineId: 'MC-05', reason: 'Menunggu pasokan material coil',       durationMin: 25, reporter: 'Siti Rahma',  status: 'In Progress' },
+        { time: '10:15', machineId: 'MC-08', reason: 'Changeover & kalibrasi dies baru',     durationMin: 40, reporter: 'Hendra Gunawan', status: 'Resolved' },
+        { time: '08:50', machineId: 'MC-02', reason: 'Sensor optical feeder kotor',           durationMin: 15, reporter: 'Andi Wijaya', status: 'Resolved' }
       ]
     };
 
-    const SPINNER_SVG = `<svg class="w-3.5 h-3.5 spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`;
-    const EDIT_SVG = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>`;
-    const TRASH_SVG = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
-
-    // Load Config
-    function loadConfig() {
-      try {
-        const raw = localStorage.getItem(CONFIG_KEY);
-        if (!raw) return { apiUrl: '', autoRefreshSec: 0 };
-        const parsed = JSON.parse(raw);
-        return {
-          apiUrl: typeof parsed.apiUrl === 'string' ? parsed.apiUrl.trim() : '',
-          autoRefreshSec: Number(parsed.autoRefreshSec) || 0
-        };
-      } catch {
-        return { apiUrl: '', autoRefreshSec: 0 };
-      }
-    }
-
-    function saveConfig() {
-      localStorage.setItem(CONFIG_KEY, JSON.stringify({
-        apiUrl: state.apiUrl,
-        autoRefreshSec: state.autoRefreshSec
-      }));
-    }
-
-    const initialCfg = loadConfig();
-
+    // State Aplikasi
     const state = {
       currentView: 'overview',
-      apiUrl: initialCfg.apiUrl,
-      autoRefreshSec: initialCfg.autoRefreshSec,
-      mode: 'demo', // 'live' | 'demo' | 'syncing' | 'error'
-      hasLiveData: false,
-      updatedAt: SEED_DATA.updated_at,
+      apiUrl: localStorage.getItem(STORAGE_KEYS.apiUrl) || DEFAULT_API_URL,
+      autoRefreshSec: parseInt(localStorage.getItem(STORAGE_KEYS.autoRefresh) || '0', 10),
+      isLive: false,
       searchQuery: '',
-      filters: {
-        Mesin: 'Semua',
-        WorkOrders: 'Semua',
-        Downtime: 'Semua'
-      },
-      data: {
-        Mesin: JSON.parse(JSON.stringify(SEED_DATA.Mesin)),
-        WorkOrders: JSON.parse(JSON.stringify(SEED_DATA.WorkOrders)),
-        Downtime: JSON.parse(JSON.stringify(SEED_DATA.Downtime))
-      },
-      pendingDelete: null // { sheet, id, label }
+      machineFilter: 'Semua',
+      machines: [],
+      workOrders: [],
+      downtime: [],
+      updatedAt: null,
+      selectedMachineForStatus: null
     };
 
     let outputChart = null;
     let refreshTimer = null;
 
-    // =========================================================================
-    // UTILITIES: ESCAPE, COERCION, TIME, BADGES, TOAST
-    // =========================================================================
-    function escapeHtml(val) {
-      return String(val ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function num(v) {
-      const n = Number(v);
-      return Number.isFinite(n) ? n : 0;
-    }
-
-    function nowTimestamp() {
-      const d = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
-    function shortTime(str) {
-      if (!str) return '--:--';
-      const s = String(str).trim();
-      const m = s.match(/(\d{2}:\d{2})/);
-      return m ? m[1] : s.slice(0, 10);
-    }
-
-    function badgeStyle(status) {
-      const s = String(status || '').trim();
-      if (['Running', 'Selesai', 'Closed'].includes(s)) {
-        return { wrap: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', dot: 'bg-emerald-400' };
-      }
-      if (['Idle', 'Berjalan', 'In Progress'].includes(s)) {
-        return { wrap: 'bg-amber-500/15 text-amber-400 border-amber-500/30', dot: 'bg-amber-400' };
-      }
-      if (['Downtime', 'Tertunda', 'Open'].includes(s)) {
-        return { wrap: 'bg-red-500/15 text-red-400 border-red-500/30', dot: 'bg-red-400' };
-      }
-      if (['Maintenance'].includes(s)) {
-        return { wrap: 'bg-purple-500/15 text-purple-400 border-purple-500/30', dot: 'bg-purple-400' };
-      }
-      return { wrap: 'bg-slate-500/15 text-slate-300 border-slate-500/30', dot: 'bg-slate-400' };
-    }
-
-    function renderBadge(status) {
-      const st = badgeStyle(status);
-      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${st.wrap}"><span class="status-dot ${st.dot}"></span>${escapeHtml(status || '-')}</span>`;
-    }
-
+    // Utilitas Toast Notification
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
-      const styles = {
-        success: 'border-emerald-500/40 bg-[#0d1f18] text-emerald-300',
-        error: 'border-red-500/40 bg-[#231215] text-red-300',
-        info: 'border-accent/40 bg-[#111c2e] text-blue-300'
+      const colors = {
+        success: 'border-running/40 bg-[#112219] text-green-300',
+        error: 'border-down/40 bg-[#251316] text-red-300',
+        warning: 'border-idle/40 bg-[#241c0f] text-amber-300',
+        info: 'border-accent/40 bg-[#121c2e] text-blue-300'
       };
       const el = document.createElement('div');
-      el.className = `pointer-events-auto flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-xl transition-all duration-200 ${styles[type] || styles.info}`;
-      el.innerHTML = `<span class="leading-relaxed">${escapeHtml(message)}</span><button onclick="this.parentElement.remove()" class="text-current opacity-60 hover:opacity-100 leading-none text-base">&times;</button>`;
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-lg transition-all duration-200 ${colors[type] || colors.info}`;
+      el.textContent = message;
       container.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
         el.style.transform = 'translateY(6px)';
         setTimeout(() => el.remove(), 220);
-      }, 4200);
+      }, 3200);
     }
 
-    function setButtonBusy(btn, busy, busyText = 'Menyimpan...', idleText = 'Simpan') {
-      if (!btn) return;
-      btn.disabled = busy;
-      btn.innerHTML = busy ? `${SPINNER_SVG}<span>${escapeHtml(busyText)}</span>` : `<span>${escapeHtml(idleText)}</span>`;
+    // Formatting Waktu
+    function formatTime(isoOrStr) {
+      if (!isoOrStr) return '--:--';
+      const d = new Date(isoOrStr);
+      if (isNaN(d.getTime())) return String(isoOrStr).slice(0, 5);
+      return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
     }
 
-    // =========================================================================
-    // NORMALIZE BACKEND DATA
-    // =========================================================================
-    function normalizeMachine(m) {
-      return {
-        id: String(m.id ?? '').trim(),
-        nama: String(m.nama ?? '').trim(),
-        area: String(m.area ?? '').trim(),
-        status: String(m.status ?? 'Idle').trim(),
-        target: num(m.target),
-        output: num(m.output),
-        reject: num(m.reject),
-        operator: String(m.operator ?? '').trim(),
-        updated_at: String(m.updated_at ?? '').trim()
+    // Status Badge HTML
+    function statusBadgeHTML(status, clickable = false, machineId = '') {
+      const map = {
+        'Running': 'bg-running/15 text-running border-running/30',
+        'Idle': 'bg-idle/15 text-idle border-idle/30',
+        'Down': 'bg-down/15 text-down border-down/30',
+        'Open': 'bg-down/15 text-down border-down/30',
+        'In Progress': 'bg-idle/15 text-idle border-idle/30',
+        'Resolved': 'bg-running/15 text-running border-running/30',
+        'Tertunda': 'bg-down/15 text-down border-down/30',
+        'Hampir Selesai': 'bg-accent/15 text-accent border-accent/30'
       };
-    }
-
-    function normalizeWO(w) {
-      return {
-        id: String(w.id ?? '').trim(),
-        mesin_id: String(w.mesin_id ?? '').trim(),
-        produk: String(w.produk ?? '').trim(),
-        target: num(w.target),
-        selesai: num(w.selesai),
-        status: String(w.status ?? 'Menunggu').trim(),
-        deadline: String(w.deadline ?? '').trim().slice(0, 10),
-        updated_at: String(w.updated_at ?? '').trim()
+      const dotMap = {
+        'Running': 'bg-running',
+        'Idle': 'bg-idle',
+        'Down': 'bg-down',
+        'Open': 'bg-down',
+        'In Progress': 'bg-idle',
+        'Resolved': 'bg-running',
+        'Tertunda': 'bg-down',
+        'Hampir Selesai': 'bg-accent'
       };
-    }
-
-    function normalizeDowntime(d) {
-      return {
-        id: String(d.id ?? '').trim(),
-        mesin_id: String(d.mesin_id ?? '').trim(),
-        kategori: String(d.kategori ?? 'Lainnya').trim(),
-        keterangan: String(d.keterangan ?? '').trim(),
-        durasi_menit: num(d.durasi_menit),
-        status: String(d.status ?? 'Open').trim(),
-        created_at: String(d.created_at ?? '').trim()
-      };
-    }
-
-    // =========================================================================
-    // API LAYER (GET & POST text/plain;charset=utf-8)
-    // =========================================================================
-    async function fetchAllData(manual = false) {
-      const icon = document.getElementById('refreshIcon');
-      const url = (state.apiUrl || '').trim();
-
-      if (!url) {
-        state.mode = 'demo';
-        renderAll();
-        if (manual) showToast('Mode Demo aktif — tampilkan data simulasi lokal.', 'info');
-        return false;
+      const cls = map[status] || 'bg-hover text-muted border-border';
+      const dot = dotMap[status] || 'bg-muted';
+      if (clickable) {
+        return `<button onclick="openStatusModal('${machineId}')" title="Klik untuk ubah status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${cls} hover:brightness-110 transition-all cursor-pointer"><span class="status-dot ${dot}"></span>${status}</button>`;
       }
-
-      icon.classList.add('spin');
-      state.mode = 'syncing';
-      renderConnectionStatus();
-
-      try {
-        const sep = url.includes('?') ? '&' : '?';
-        const res = await fetch(`${url}${sep}t=${Date.now()}`, {
-          method: 'GET',
-          cache: 'no-store'
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status} (${res.statusText || 'Gagal fetch'})`);
-        const json = await res.json();
-
-        const valid =
-          json &&
-          json.ok === true &&
-          json.data &&
-          (Array.isArray(json.data.Mesin) ||
-            Array.isArray(json.data.WorkOrders) ||
-            Array.isArray(json.data.Downtime));
-
-        if (!valid) {
-          throw new Error(json && json.error ? String(json.error) : 'Format JSON dari Apps Script tidak sesuai kontrak.');
-        }
-
-        state.data.Mesin = Array.isArray(json.data.Mesin) ? json.data.Mesin.map(normalizeMachine) : [];
-        state.data.WorkOrders = Array.isArray(json.data.WorkOrders) ? json.data.WorkOrders.map(normalizeWO) : [];
-        state.data.Downtime = Array.isArray(json.data.Downtime) ? json.data.Downtime.map(normalizeDowntime) : [];
-        state.updatedAt = String(json.updated_at || nowTimestamp());
-        state.hasLiveData = true;
-        state.mode = 'live';
-        renderAll();
-        if (manual) showToast('Data berhasil disinkronkan dari Google Sheets.', 'success');
-        return true;
-      } catch (err) {
-        const msg = err && err.message ? err.message : String(err);
-        state.mode = state.hasLiveData ? 'error' : 'demo';
-        renderAll();
-        showToast(
-          state.hasLiveData
-            ? `Gagal sinkronisasi: ${msg}. Data terakhir tetap ditampilkan.`
-            : `Gagal terhubung ke API: ${msg}. Beralih ke Mode Demo.`,
-          'error'
-        );
-        return false;
-      } finally {
-        icon.classList.remove('spin');
-      }
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${cls}"><span class="status-dot ${dot}"></span>${status}</span>`;
     }
 
-    async function postApi(payload) {
-      const url = (state.apiUrl || '').trim();
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      if (!json || json.ok !== true) {
-        throw new Error(json && json.error ? String(json.error) : 'Gagal menyimpan ke Google Sheets');
-      }
-      return json;
-    }
-
-    // Demo Mode in-memory CRUD helper
-    function applyDemoCrud(action, sheet, data, deleteId) {
-      const list = state.data[sheet];
-      const now = nowTimestamp();
-      if (action === 'create') {
-        const prefix = sheet === 'Mesin' ? 'MC-' : sheet === 'WorkOrders' ? 'WO-' : 'DT-';
-        const id = data.id || `${prefix}${String(Date.now()).slice(-4)}`;
-        let record = { ...data, id };
-        if (sheet === 'Mesin') record = normalizeMachine({ ...record, updated_at: now });
-        if (sheet === 'WorkOrders') record = normalizeWO({ ...record, updated_at: now });
-        if (sheet === 'Downtime') record = normalizeDowntime({ ...record, created_at: now });
-        list.push(record);
-      } else if (action === 'update') {
-        const idx = list.findIndex(item => item.id === data.id);
-        if (idx === -1) throw new Error(`ID tidak ditemukan: ${data.id}`);
-        const merged = { ...list[idx], ...data };
-        if (sheet === 'Mesin') list[idx] = normalizeMachine({ ...merged, updated_at: now });
-        if (sheet === 'WorkOrders') list[idx] = normalizeWO({ ...merged, updated_at: now });
-        if (sheet === 'Downtime') list[idx] = normalizeDowntime(merged);
-      } else if (action === 'delete') {
-        const idx = list.findIndex(item => item.id === deleteId);
-        if (idx === -1) throw new Error(`ID tidak ditemukan: ${deleteId}`);
-        list.splice(idx, 1);
-      }
-      state.updatedAt = now;
-    }
-
-    // =========================================================================
-    // NAVIGATION & SIDEBAR
-    // =========================================================================
+    // Navigasi View
     function navigate(view) {
       state.currentView = view;
       ['overview', 'workorders', 'downtime', 'settings'].forEach(v => {
@@ -991,27 +602,26 @@
       });
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.nav === view;
-        btn.className = `nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-          active
-            ? 'bg-accent/15 text-accent border border-accent/25'
-            : 'text-muted hover:text-white hover:bg-hover border border-transparent'
+        btn.className = `nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+          active ? 'bg-accent/15 text-accent border border-accent/25' : 'text-muted hover:text-txt hover:bg-hover border border-transparent'
         }`;
       });
-      if (window.innerWidth < 1024) closeMobileSidebar();
+      if (window.innerWidth < 768) closeMobileSidebar();
       if (view === 'overview' && outputChart) {
         requestAnimationFrame(() => outputChart.resize());
       }
     }
 
+    // Sidebar Toggle (Desktop Collapse + Mobile Drawer)
     function toggleSidebar() {
       const sb = document.getElementById('sidebar');
       const backdrop = document.getElementById('mobileBackdrop');
-      if (window.innerWidth < 1024) {
-        const open = sb.classList.toggle('mobile-open');
-        backdrop.classList.toggle('hidden', !open);
+      if (window.innerWidth < 768) {
+        const isOpen = sb.classList.toggle('mobile-open');
+        backdrop.classList.toggle('hidden', !isOpen);
       } else {
         const collapsed = sb.classList.toggle('desktop-collapsed');
-        localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
+        localStorage.setItem(STORAGE_KEYS.sidebarCollapsed, collapsed ? '1' : '0');
       }
     }
 
@@ -1020,108 +630,128 @@
       document.getElementById('mobileBackdrop').classList.add('hidden');
     }
 
+    // Keyboard Shortcut Ctrl+B / Cmd+B
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         e.preventDefault();
         toggleSidebar();
-      } else if (e.key === 'Escape') {
-        ['machineModal', 'woModal', 'dtModal', 'deleteModal'].forEach(closeModal);
       }
     });
 
+    // Global Search & Filter
     function handleSearch(val) {
-      state.searchQuery = String(val || '').trim().toLowerCase();
-      renderTables();
+      state.searchQuery = (val || '').trim().toLowerCase();
+      renderAll();
     }
 
-    function setFilter(sheet, value) {
-      state.filters[sheet] = value;
-      renderFilterPills();
-      renderTables();
+    function setMachineFilter(filter) {
+      state.machineFilter = filter;
+      updateFilterPills();
+      renderMachinesTable();
     }
 
-    // =========================================================================
-    // RENDERING: STATUS, KPI, CHART, TABLES, DIAGNOSTICS
-    // =========================================================================
-    function renderConnectionStatus() {
-      const dot = document.getElementById('modeDot');
-      const label = document.getElementById('modeLabel');
-      const dotM = document.getElementById('modeDotMobile');
-      const labelM = document.getElementById('modeLabelMobile');
-      const banner = document.getElementById('demoBanner');
-      const diagBadge = document.getElementById('diagStatusBadge');
+    function updateFilterPills() {
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const active = btn.dataset.filter === state.machineFilter;
+        btn.className = `filter-pill px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+          active ? 'bg-accent/15 text-accent border-accent/40' : 'bg-bg text-muted border-border hover:text-txt hover:bg-hover'
+        }`;
+      });
+    }
 
-      let dCls = 'status-dot bg-amber-500';
-      let text = 'Demo Mode';
-      let bHtml = renderBadge('Idle').replace('Idle', 'Demo Mode');
+    // Fetch Data dari Google Apps Script atau Fallback Demo
+    async function fetchData(manual = false) {
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('spin');
 
-      if (state.mode === 'syncing') {
-        dCls = 'status-dot bg-accent pulse-live';
-        text = 'Sinkronisasi...';
-        bHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border bg-accent/15 text-accent border-accent/30"><span class="status-dot bg-accent pulse-live"></span>Sinkronisasi</span>`;
-      } else if (state.mode === 'live') {
-        dCls = 'status-dot bg-emerald-500 pulse-live';
-        text = `Live ${shortTime(state.updatedAt)}`;
-        bHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border bg-emerald-500/15 text-emerald-400 border-emerald-500/30"><span class="status-dot bg-emerald-400"></span>Live</span>`;
-      } else if (state.mode === 'error') {
-        dCls = 'status-dot bg-red-500';
-        text = `Error · ${shortTime(state.updatedAt)}`;
-        bHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border bg-red-500/15 text-red-400 border-red-500/30"><span class="status-dot bg-red-400"></span>Error</span>`;
+      const url = (state.apiUrl || '').trim();
+      if (!url) {
+        loadDemoData();
+        icon.classList.remove('spin');
+        if (manual) showToast('Menampilkan data Mode Demo.', 'info');
+        return;
       }
 
-      dot.className = dCls;
-      label.textContent = text;
-      dotM.className = dCls;
-      labelM.textContent = text;
-      banner.classList.toggle('hidden', state.mode === 'live' || state.mode === 'syncing');
-      if (diagBadge) diagBadge.innerHTML = bHtml;
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}action=all`, { method: 'GET' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (!json || !json.ok) throw new Error('Format JSON tidak valid');
 
-      document.getElementById('diagUpdatedAt').textContent = state.updatedAt || '-';
-      document.getElementById('diagCountMesin').textContent = String(state.data.Mesin.length);
-      document.getElementById('diagCountWO').textContent = String(state.data.WorkOrders.length);
-      document.getElementById('diagCountDT').textContent = String(state.data.Downtime.length);
+        state.machines = Array.isArray(json.machines) ? json.machines : [];
+        state.workOrders = Array.isArray(json.workOrders) ? json.workOrders : [];
+        state.downtime = Array.isArray(json.downtime) ? json.downtime : [];
+        state.updatedAt = json.updatedAt || new Date().toISOString();
+        state.isLive = true;
+        renderAll();
+        if (manual) showToast('Data berhasil disinkronkan dari Google Sheets.', 'success');
+      } catch (err) {
+        console.warn('Gagal fetch GAS, beralih ke Demo Mode:', err);
+        loadDemoData();
+        showToast('Gagal terhubung ke API. Beralih ke Mode Demo.', 'warning');
+      } finally {
+        icon.classList.remove('spin');
+      }
     }
 
+    function loadDemoData() {
+      if (state.machines.length === 0) {
+        state.machines = JSON.parse(JSON.stringify(DEMO_DATA.machines));
+        state.workOrders = JSON.parse(JSON.stringify(DEMO_DATA.workOrders));
+        state.downtime = JSON.parse(JSON.stringify(DEMO_DATA.downtime));
+      }
+      state.updatedAt = new Date().toISOString();
+      state.isLive = false;
+      renderAll();
+    }
+
+    // Update UI Mode Indicator
+    function renderModeStatus() {
+      const dotClass = state.isLive ? 'status-dot bg-running pulse-live' : 'status-dot bg-idle';
+      const label = state.isLive ? 'Live' : 'Demo';
+      const time = formatTime(state.updatedAt);
+
+      document.getElementById('modeDot').className = dotClass;
+      document.getElementById('modeLabel').textContent = label;
+      document.getElementById('lastUpdatedLabel').textContent = time;
+
+      document.getElementById('modeDotMobile').className = dotClass;
+      document.getElementById('modeLabelMobile').textContent = label;
+      document.getElementById('lastUpdatedMobile').textContent = time;
+
+      document.getElementById('demoBanner').classList.toggle('hidden', state.isLive);
+    }
+
+    // Render KPI Cards
     function renderKPIs() {
-      const machines = state.data.Mesin;
-      const downtimes = state.data.Downtime;
+      const total = state.machines.length || 1;
+      const avgOee = state.machines.reduce((s, m) => s + Number(m.oee || 0), 0) / total;
+      const totalOutput = state.machines.reduce((s, m) => s + Number(m.output || 0), 0);
+      const totalTarget = state.machines.reduce((s, m) => s + Number(m.target || 0), 0) || 1;
+      const pct = Math.min(100, (totalOutput / totalTarget) * 100);
 
-      const totalOutput = machines.reduce((s, m) => s + num(m.output), 0);
-      const totalTarget = machines.reduce((s, m) => s + num(m.target), 0);
-      const pct = totalTarget > 0 ? Math.min(100, (totalOutput / totalTarget) * 100) : 0;
+      const runningCount = state.machines.filter(m => m.status === 'Running').length;
+      const idleCount = state.machines.filter(m => m.status === 'Idle').length;
+      const downCount = state.machines.filter(m => m.status === 'Down').length;
 
-      const running = machines.filter(m => m.status === 'Running').length;
-      const down = machines.filter(m => m.status === 'Downtime').length;
-      const maint = machines.filter(m => m.status === 'Maintenance').length;
+      const totalDowntime = state.downtime.reduce((s, d) => s + Number(d.durationMin || 0), 0);
 
-      const totalReject = machines.reduce((s, m) => s + num(m.reject), 0);
-      const rejectRate = totalOutput > 0 ? (totalReject / totalOutput) * 100 : 0;
-
-      const activeDT = downtimes.filter(d => d.status === 'Open' || d.status === 'In Progress');
-      const activeDTMin = activeDT.reduce((s, d) => s + num(d.durasi_menit), 0);
-
-      document.getElementById('kpiOutput').innerHTML = `${totalOutput.toLocaleString('id-ID')} <span class="text-sm font-normal text-muted">/ ${totalTarget.toLocaleString('id-ID')}</span>`;
+      document.getElementById('kpiOee').textContent = `${avgOee.toFixed(1)}%`;
+      document.getElementById('kpiOutput').innerHTML = `${totalOutput.toLocaleString('id-ID')} <span class="text-sm font-normal text-muted">/ ${totalTarget.toLocaleString('id-ID')} pcs</span>`;
       document.getElementById('kpiOutputBar').style.width = `${pct.toFixed(1)}%`;
-      document.getElementById('kpiOutputPct').textContent = `${pct.toFixed(1)}% pencapaian target`;
-
-      document.getElementById('kpiRunning').innerHTML = `${running} <span class="text-sm font-normal text-muted">/ ${machines.length}</span>`;
-      document.getElementById('kpiRunningBreakdown').innerHTML = `
-        <span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/25 tabular-nums">${down} Downtime</span>
-        <span class="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-400 border border-purple-500/25 tabular-nums">${maint} Maintenance</span>
-      `;
-
-      document.getElementById('kpiReject').innerHTML = `${totalReject.toLocaleString('id-ID')} <span class="text-sm font-normal text-muted">pcs</span>`;
-      document.getElementById('kpiRejectRate').textContent = `${rejectRate.toFixed(2)}% dari output`;
-
-      document.getElementById('kpiDowntime').innerHTML = `${activeDTMin.toLocaleString('id-ID')} <span class="text-sm font-normal text-muted">menit</span>`;
-      document.getElementById('kpiDowntimeSub').textContent = `${activeDT.length} tiket aktif (Open / In Progress)`;
+      document.getElementById('kpiOutputPct').textContent = `${pct.toFixed(1)}% tercapai`;
+      document.getElementById('kpiActive').innerHTML = `${runningCount}<span class="text-sm font-normal text-muted"> / ${state.machines.length}</span>`;
+      document.getElementById('kpiActiveSub').textContent = `${idleCount} Idle · ${downCount} Down`;
+      document.getElementById('kpiDowntime').innerHTML = `${totalDowntime} <span class="text-sm font-normal text-muted">menit</span>`;
+      document.getElementById('kpiDowntimeSub').textContent = `${state.downtime.length} kejadian tercatat`;
     }
 
+    // Render Chart.js Output vs Target
     function renderChart() {
-      const machines = state.data.Mesin;
-      const labels = machines.map(m => m.id);
-      const outputs = machines.map(m => num(m.output));
-      const targets = machines.map(m => num(m.target));
+      const labels = state.machines.map(m => m.id);
+      const outputs = state.machines.map(m => Number(m.output || 0));
+      const targets = state.machines.map(m => Number(m.target || 0));
 
       const ctx = document.getElementById('outputChart').getContext('2d');
       if (outputChart) {
@@ -1137,8 +767,20 @@
         data: {
           labels,
           datasets: [
-            { label: 'Output', data: outputs, backgroundColor: '#3b82f6', borderRadius: 6, maxBarThickness: 30 },
-            { label: 'Target', data: targets, backgroundColor: '#263244', borderRadius: 6, maxBarThickness: 30 }
+            {
+              label: 'Output',
+              data: outputs,
+              backgroundColor: '#3b82f6',
+              borderRadius: 6,
+              maxBarThickness: 28
+            },
+            {
+              label: 'Target',
+              data: targets,
+              backgroundColor: '#232a38',
+              borderRadius: 6,
+              maxBarThickness: 28
+            }
           ]
         },
         options: {
@@ -1148,11 +790,11 @@
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: '#0f172a',
-              borderColor: '#263244',
+              backgroundColor: '#141821',
+              borderColor: '#232a38',
               borderWidth: 1,
-              titleColor: '#f8fafc',
-              bodyColor: '#94a3b8',
+              titleColor: '#e8ecf4',
+              bodyColor: '#8a95a8',
               padding: 10,
               cornerRadius: 8
             }
@@ -1160,13 +802,13 @@
           scales: {
             x: {
               grid: { display: false },
-              ticks: { color: '#94a3b8', font: { size: 11 } },
-              border: { color: '#1f2937' }
+              ticks: { color: '#8a95a8', font: { size: 11 } },
+              border: { color: '#232a38' }
             },
             y: {
               beginAtZero: true,
-              grid: { color: 'rgba(38, 50, 68, 0.55)' },
-              ticks: { color: '#94a3b8', font: { size: 11 } },
+              grid: { color: 'rgba(35, 42, 56, 0.7)' },
+              ticks: { color: '#8a95a8', font: { size: 11 } },
               border: { display: false }
             }
           }
@@ -1174,632 +816,306 @@
       });
     }
 
-    function renderFilterPills() {
-      const renderGroup = (containerId, sheet, options) => {
-        const current = state.filters[sheet];
-        document.getElementById(containerId).innerHTML = options.map(opt => {
-          const active = opt === current;
-          const cls = active
-            ? 'bg-accent/15 text-accent border-accent/40'
-            : 'bg-bg text-muted border-border hover:text-white hover:bg-hover';
-          return `<button onclick="setFilter('${sheet}', '${opt}')" class="px-2.5 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap ${cls}">${escapeHtml(opt)}</button>`;
-        }).join('');
-      };
-
-      renderGroup('machineFilterPills', 'Mesin', ['Semua', 'Running', 'Idle', 'Downtime', 'Maintenance']);
-      renderGroup('woFilterPills', 'WorkOrders', ['Semua', 'Menunggu', 'Berjalan', 'Tertunda', 'Selesai']);
-      renderGroup('dtFilterPills', 'Downtime', ['Semua', 'Open', 'In Progress', 'Closed']);
-    }
-
-    function getMachineName(id) {
-      const found = state.data.Mesin.find(m => m.id === id);
-      return found ? found.nama : '';
-    }
-
-    function renderTables() {
+    // Render Tabel Mesin
+    function renderMachinesTable() {
       const q = state.searchQuery;
-
-      // 1. MESIN TABLE
-      const fMachines = state.data.Mesin.filter(m => {
-        const okFilter = state.filters.Mesin === 'Semua' || m.status === state.filters.Mesin;
-        const okSearch = !q || [m.id, m.nama, m.area, m.status, m.operator].some(v => String(v).toLowerCase().includes(q));
-        return okFilter && okSearch;
+      const filtered = state.machines.filter(m => {
+        const matchFilter = state.machineFilter === 'Semua' || m.status === state.machineFilter;
+        const matchSearch = !q || [m.id, m.line, m.status, m.operator].some(v => String(v || '').toLowerCase().includes(q));
+        return matchFilter && matchSearch;
       });
-      const mcBody = document.getElementById('machinesTableBody');
-      if (fMachines.length === 0) {
-        mcBody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-xs text-muted">Tidak ada data mesin yang cocok.</td></tr>`;
-      } else {
-        mcBody.innerHTML = fMachines.map(m => {
-          const pct = m.target > 0 ? Math.min(100, (m.output / m.target) * 100) : 0;
-          const barColor = pct >= 85 ? 'bg-emerald-500' : pct >= 55 ? 'bg-amber-500' : 'bg-red-500';
-          const yieldPct = (m.output + m.reject) > 0 ? (m.output / (m.output + m.reject)) * 100 : 100;
-          const st = badgeStyle(m.status);
-          return `
-            <tr class="hover:bg-hover/60 transition-colors">
-              <td class="py-3 px-4">
-                <div class="font-medium text-white tabular-nums">${escapeHtml(m.id)}</div>
-                <div class="text-[11px] text-muted">${escapeHtml(m.nama)}</div>
-              </td>
-              <td class="py-3 px-4 text-muted text-xs">${escapeHtml(m.area)}</td>
-              <td class="py-3 px-4">
-                <select onchange="quickUpdateMachineStatus('${escapeHtml(m.id)}', this.value, this)" class="text-xs font-medium rounded-full px-2.5 py-1 border cursor-pointer focus:outline-none focus:ring-1 focus:ring-accent bg-panel ${st.wrap}">
-                  ${['Running', 'Idle', 'Downtime', 'Maintenance'].map(opt => `<option value="${opt}" class="bg-surface text-txt" ${m.status === opt ? 'selected' : ''}>${opt}</option>`).join('')}
-                </select>
-              </td>
-              <td class="py-3 px-4">
-                <div class="flex items-center justify-between text-[11px] text-muted mb-1 tabular-nums">
-                  <span><strong class="text-txt">${m.output.toLocaleString('id-ID')}</strong> / ${m.target.toLocaleString('id-ID')}</span>
-                  <span>${pct.toFixed(0)}%</span>
-                </div>
-                <div class="h-1.5 bg-bg rounded-full overflow-hidden">
-                  <div class="h-full ${barColor} rounded-full" style="width:${pct}%"></div>
-                </div>
-              </td>
-              <td class="py-3 px-4 text-right tabular-nums">
-                <div class="text-xs font-medium text-txt">${m.reject.toLocaleString('id-ID')}</div>
-                <div class="text-[10px] text-muted">Yield ${yieldPct.toFixed(1)}%</div>
-              </td>
-              <td class="py-3 px-4 text-xs text-muted">${escapeHtml(m.operator || '-')}</td>
-              <td class="py-3 px-4 text-right text-xs text-muted tabular-nums">${escapeHtml(shortTime(m.updated_at))}</td>
-              <td class="py-3 px-4 text-right">
-                <div class="inline-flex items-center gap-1">
-                  <button onclick="openMachineModal('${escapeHtml(m.id)}')" title="Edit Mesin" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-white hover:bg-hover transition-colors">${EDIT_SVG}</button>
-                  <button onclick="openDeleteModal('Mesin', '${escapeHtml(m.id)}', '${escapeHtml(m.id + ' — ' + m.nama)}')" title="Hapus Mesin" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-red-400 hover:bg-red-500/10 transition-colors">${TRASH_SVG}</button>
-                </div>
-              </td>
-            </tr>`;
-        }).join('');
+
+      const tbody = document.getElementById('machinesTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-muted">Tidak ada mesin yang cocok dengan filter / pencarian.</td></tr>`;
+        return;
       }
 
-      // 2. WORK ORDERS SUMMARY + TABLE
-      const allWO = state.data.WorkOrders;
-      document.getElementById('woSummaryBar').innerHTML = [
-        { label: 'Total WO', val: allWO.length, cls: 'text-white' },
-        { label: 'Berjalan', val: allWO.filter(w => w.status === 'Berjalan').length, cls: 'text-amber-400' },
-        { label: 'Tertunda', val: allWO.filter(w => w.status === 'Tertunda').length, cls: 'text-red-400' },
-        { label: 'Selesai', val: allWO.filter(w => w.status === 'Selesai').length, cls: 'text-emerald-400' }
-      ].map(c => `
-        <div class="bg-surface border border-border rounded-xl px-4 py-3">
-          <div class="text-[11px] text-muted">${c.label}</div>
-          <div class="text-xl font-semibold tabular-nums mt-0.5 ${c.cls}">${c.val}</div>
-        </div>`).join('');
+      tbody.innerHTML = filtered.map(m => {
+        const oee = Number(m.oee || 0);
+        const oeeColor = oee >= 85 ? 'bg-running' : oee >= 70 ? 'bg-idle' : 'bg-down';
+        return `
+          <tr class="hover:bg-hover/70 transition-colors">
+            <td class="py-3 px-4 font-medium text-txt tabular-nums">${m.id}</td>
+            <td class="py-3 px-4 text-muted">${m.line}</td>
+            <td class="py-3 px-4">${statusBadgeHTML(m.status, true, m.id)}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2.5">
+                <div class="flex-1 h-1.5 bg-bg rounded-full overflow-hidden">
+                  <div class="h-full ${oeeColor} rounded-full" style="width:${Math.min(100, oee)}%"></div>
+                </div>
+                <span class="text-xs tabular-nums text-txt w-11 text-right">${oee.toFixed(1)}%</span>
+              </div>
+            </td>
+            <td class="py-3 px-4 text-right tabular-nums">
+              <span class="text-txt font-medium">${Number(m.output).toLocaleString('id-ID')}</span>
+              <span class="text-muted"> / ${Number(m.target).toLocaleString('id-ID')}</span>
+            </td>
+            <td class="py-3 px-4 text-muted">${m.operator}</td>
+            <td class="py-3 px-4 text-right text-xs text-muted tabular-nums">${m.updated}</td>
+          </tr>
+        `;
+      }).join('');
+    }
 
-      const fWO = allWO.filter(w => {
-        const okFilter = state.filters.WorkOrders === 'Semua' || w.status === state.filters.WorkOrders;
-        const mName = getMachineName(w.mesin_id);
-        const okSearch = !q || [w.id, w.mesin_id, mName, w.produk, w.status, w.deadline].some(v => String(v).toLowerCase().includes(q));
-        return okFilter && okSearch;
-      });
-      const woBody = document.getElementById('workOrdersTableBody');
-      if (fWO.length === 0) {
-        woBody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-xs text-muted">Tidak ada Work Order ditemukan.</td></tr>`;
-      } else {
-        woBody.innerHTML = fWO.map(w => {
-          const pct = w.target > 0 ? Math.min(100, (w.selesai / w.target) * 100) : 0;
-          const mName = getMachineName(w.mesin_id);
-          return `
-            <tr class="hover:bg-hover/60 transition-colors">
-              <td class="py-3 px-4 font-medium text-white tabular-nums">${escapeHtml(w.id)}</td>
-              <td class="py-3 px-4">
-                <div class="text-xs font-medium text-txt tabular-nums">${escapeHtml(w.mesin_id)}</div>
-                ${mName ? `<div class="text-[10px] text-muted">${escapeHtml(mName)}</div>` : ''}
-              </td>
-              <td class="py-3 px-4 text-txt">${escapeHtml(w.produk)}</td>
-              <td class="py-3 px-4">
-                <div class="flex items-center justify-between text-[11px] text-muted mb-1 tabular-nums">
-                  <span><strong class="text-txt">${w.selesai.toLocaleString('id-ID')}</strong> / ${w.target.toLocaleString('id-ID')}</span>
-                  <span>${pct.toFixed(0)}%</span>
-                </div>
-                <div class="h-1.5 bg-bg rounded-full overflow-hidden">
-                  <div class="h-full bg-accent rounded-full" style="width:${pct}%"></div>
-                </div>
-              </td>
-              <td class="py-3 px-4">${renderBadge(w.status)}</td>
-              <td class="py-3 px-4 text-right text-xs text-muted tabular-nums">${escapeHtml(w.deadline || '-')}</td>
-              <td class="py-3 px-4 text-right text-xs text-muted tabular-nums">${escapeHtml(shortTime(w.updated_at))}</td>
-              <td class="py-3 px-4 text-right">
-                <div class="inline-flex items-center gap-1">
-                  <button onclick="openWorkOrderModal('${escapeHtml(w.id)}')" title="Edit WO" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-white hover:bg-hover transition-colors">${EDIT_SVG}</button>
-                  <button onclick="openDeleteModal('WorkOrders', '${escapeHtml(w.id)}', '${escapeHtml(w.id + ' — ' + w.produk)}')" title="Hapus WO" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-red-400 hover:bg-red-500/10 transition-colors">${TRASH_SVG}</button>
-                </div>
-              </td>
-            </tr>`;
-        }).join('');
+    // Render Tabel Work Order
+    function renderWorkOrdersTable() {
+      const q = state.searchQuery;
+      const filtered = state.workOrders.filter(w =>
+        !q || [w.woNumber, w.machineId, w.product, w.status].some(v => String(v || '').toLowerCase().includes(q))
+      );
+
+      const tbody = document.getElementById('workOrdersTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-muted">Tidak ada Work Order ditemukan.</td></tr>`;
+        return;
       }
 
-      // 3. DOWNTIME SUMMARY + TABLE
-      const allDT = state.data.Downtime;
-      const totalDurasi = allDT.reduce((s, d) => s + num(d.durasi_menit), 0);
-      document.getElementById('dtSummaryBar').innerHTML = [
-        { label: 'Total Kejadian', val: allDT.length, cls: 'text-white' },
-        { label: 'Open', val: allDT.filter(d => d.status === 'Open').length, cls: 'text-red-400' },
-        { label: 'In Progress', val: allDT.filter(d => d.status === 'In Progress').length, cls: 'text-amber-400' },
-        { label: 'Total Durasi', val: `${totalDurasi} mnt`, cls: 'text-txt' }
-      ].map(c => `
-        <div class="bg-surface border border-border rounded-xl px-4 py-3">
-          <div class="text-[11px] text-muted">${c.label}</div>
-          <div class="text-xl font-semibold tabular-nums mt-0.5 ${c.cls}">${c.val}</div>
-        </div>`).join('');
+      tbody.innerHTML = filtered.map(w => {
+        const pct = Math.min(100, (Number(w.progress || 0) / (Number(w.target || 1))) * 100);
+        return `
+          <tr class="hover:bg-hover/70 transition-colors">
+            <td class="py-3 px-4 font-medium text-txt tabular-nums">${w.woNumber}</td>
+            <td class="py-3 px-4 text-muted tabular-nums">${w.machineId}</td>
+            <td class="py-3 px-4 text-txt">${w.product}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center justify-between text-[11px] text-muted mb-1 tabular-nums">
+                <span>${Number(w.progress).toLocaleString('id-ID')} / ${Number(w.target).toLocaleString('id-ID')}</span>
+                <span>${pct.toFixed(0)}%</span>
+              </div>
+              <div class="h-1.5 bg-bg rounded-full overflow-hidden">
+                <div class="h-full bg-accent rounded-full" style="width:${pct}%"></div>
+              </div>
+            </td>
+            <td class="py-3 px-4">${statusBadgeHTML(w.status)}</td>
+            <td class="py-3 px-4 text-right text-xs text-muted tabular-nums">${w.targetDate}</td>
+          </tr>
+        `;
+      }).join('');
+    }
 
-      const fDT = allDT.filter(d => {
-        const okFilter = state.filters.Downtime === 'Semua' || d.status === state.filters.Downtime;
-        const mName = getMachineName(d.mesin_id);
-        const okSearch = !q || [d.id, d.mesin_id, mName, d.kategori, d.keterangan, d.status].some(v => String(v).toLowerCase().includes(q));
-        return okFilter && okSearch;
-      });
-      const dtBody = document.getElementById('downtimeTableBody');
-      if (fDT.length === 0) {
-        dtBody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-xs text-muted">Tidak ada catatan downtime ditemukan.</td></tr>`;
-      } else {
-        dtBody.innerHTML = fDT.map(d => {
-          const mName = getMachineName(d.mesin_id);
-          return `
-            <tr class="hover:bg-hover/60 transition-colors">
-              <td class="py-3 px-4 font-medium text-white tabular-nums">${escapeHtml(d.id)}</td>
-              <td class="py-3 px-4">
-                <div class="text-xs font-medium text-txt tabular-nums">${escapeHtml(d.mesin_id)}</div>
-                ${mName ? `<div class="text-[10px] text-muted">${escapeHtml(mName)}</div>` : ''}
-              </td>
-              <td class="py-3 px-4 text-xs text-muted">${escapeHtml(d.kategori)}</td>
-              <td class="py-3 px-4 text-xs text-txt max-w-xs">${escapeHtml(d.keterangan)}</td>
-              <td class="py-3 px-4 text-right text-xs font-medium text-red-400 tabular-nums">${d.durasi_menit} mnt</td>
-              <td class="py-3 px-4">${renderBadge(d.status)}</td>
-              <td class="py-3 px-4 text-right text-xs text-muted tabular-nums">${escapeHtml(shortTime(d.created_at))}</td>
-              <td class="py-3 px-4 text-right">
-                <div class="inline-flex items-center gap-1">
-                  <button onclick="openDowntimeModal('${escapeHtml(d.id)}')" title="Edit Downtime" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-white hover:bg-hover transition-colors">${EDIT_SVG}</button>
-                  <button onclick="openDeleteModal('Downtime', '${escapeHtml(d.id)}', '${escapeHtml(d.id + ' — ' + d.kategori)}')" title="Hapus Downtime" class="w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:text-red-400 hover:bg-red-500/10 transition-colors">${TRASH_SVG}</button>
-                </div>
-              </td>
-            </tr>`;
-        }).join('');
+    // Render Tabel Downtime
+    function renderDowntimeTable() {
+      const q = state.searchQuery;
+      const filtered = state.downtime.filter(d =>
+        !q || [d.time, d.machineId, d.reason, d.reporter, d.status].some(v => String(v || '').toLowerCase().includes(q))
+      );
+
+      const tbody = document.getElementById('downtimeTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-muted">Tidak ada catatan downtime.</td></tr>`;
+        return;
       }
+
+      tbody.innerHTML = filtered.map(d => `
+        <tr class="hover:bg-hover/70 transition-colors">
+          <td class="py-3 px-4 text-xs text-muted tabular-nums">${d.time}</td>
+          <td class="py-3 px-4 font-medium text-txt tabular-nums">${d.machineId}</td>
+          <td class="py-3 px-4 text-txt">${d.reason}</td>
+          <td class="py-3 px-4 text-right tabular-nums font-medium text-down">${d.durationMin} mnt</td>
+          <td class="py-3 px-4 text-muted">${d.reporter}</td>
+          <td class="py-3 px-4">${statusBadgeHTML(d.status)}</td>
+        </tr>
+      `).join('');
     }
 
     function renderAll() {
-      renderConnectionStatus();
+      renderModeStatus();
       renderKPIs();
       renderChart();
-      renderFilterPills();
-      renderTables();
+      renderMachinesTable();
+      renderWorkOrdersTable();
+      renderDowntimeTable();
+      populateMachineSelect();
     }
 
-    // =========================================================================
-    // MODAL HELPERS
-    // =========================================================================
-    function openModal(id) {
-      const el = document.getElementById(id);
-      el.classList.remove('hidden');
-      el.classList.add('flex');
+    function populateMachineSelect() {
+      const sel = document.getElementById('dtMachine');
+      const current = sel.value;
+      sel.innerHTML = state.machines.map(m => `<option value="${m.id}">${m.id} — ${m.line}</option>`).join('');
+      if (current) sel.value = current;
     }
 
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      el.classList.add('hidden');
-      el.classList.remove('flex');
+    // Modal Lapor Downtime
+    function openDowntimeModal() {
+      populateMachineSelect();
+      document.getElementById('downtimeModal').classList.remove('hidden');
+      document.getElementById('downtimeModal').classList.add('flex');
     }
 
-    function populateMachineSelect(selectId, selectedId = '') {
-      const sel = document.getElementById(selectId);
-      const options = state.data.Mesin.map(m =>
-        `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)} — ${escapeHtml(m.nama)}</option>`
-      );
-      if (selectedId && !state.data.Mesin.some(m => m.id === selectedId)) {
-        options.unshift(`<option value="${escapeHtml(selectedId)}">${escapeHtml(selectedId)} (Tidak di daftar mesin)</option>`);
-      }
-      sel.innerHTML = options.length > 0 ? options.join('') : `<option value="">(Belum ada mesin)</option>`;
-      if (selectedId) sel.value = selectedId;
+    function closeDowntimeModal() {
+      document.getElementById('downtimeModal').classList.add('hidden');
+      document.getElementById('downtimeModal').classList.remove('flex');
     }
 
-    // =========================================================================
-    // CRUD HANDLERS: MESIN
-    // =========================================================================
-    function openMachineModal(editId = null) {
-      const modeInput = document.getElementById('mcMode');
-      const idInput = document.getElementById('mcId');
-      const title = document.getElementById('machineModalTitle');
-
-      if (editId) {
-        const m = state.data.Mesin.find(item => item.id === editId);
-        if (!m) return;
-        modeInput.value = 'update';
-        title.textContent = `Edit Mesin — ${m.id}`;
-        idInput.value = m.id;
-        idInput.disabled = true;
-        document.getElementById('mcNama').value = m.nama;
-        document.getElementById('mcArea').value = m.area;
-        document.getElementById('mcStatus').value = m.status;
-        document.getElementById('mcTarget').value = m.target;
-        document.getElementById('mcOutput').value = m.output;
-        document.getElementById('mcReject').value = m.reject;
-        document.getElementById('mcOperator').value = m.operator;
-      } else {
-        modeInput.value = 'create';
-        title.textContent = 'Tambah Mesin Baru';
-        document.getElementById('machineForm').reset();
-        idInput.value = '';
-        idInput.disabled = false;
-        document.getElementById('mcTarget').value = 500;
-        document.getElementById('mcOutput').value = 0;
-        document.getElementById('mcReject').value = 0;
-      }
-      openModal('machineModal');
-    }
-
-    async function submitMachineForm(e) {
+    async function submitDowntime(e) {
       e.preventDefault();
-      const mode = document.getElementById('mcMode').value;
-      const btn = document.getElementById('mcSubmitBtn');
-      const rawId = document.getElementById('mcId').value.trim();
-
-      const data = {
-        nama: document.getElementById('mcNama').value.trim(),
-        area: document.getElementById('mcArea').value.trim(),
-        status: document.getElementById('mcStatus').value,
-        target: Math.max(0, num(document.getElementById('mcTarget').value)),
-        output: Math.max(0, num(document.getElementById('mcOutput').value)),
-        reject: Math.max(0, num(document.getElementById('mcReject').value)),
-        operator: document.getElementById('mcOperator').value.trim()
-      };
-      if (mode === 'update' || rawId) data.id = rawId;
-
-      setButtonBusy(btn, true, 'Menyimpan...', 'Simpan Mesin');
-      try {
-        if (state.apiUrl) {
-          await postApi({ action: mode, sheet: 'Mesin', data });
-          showToast(`Mesin berhasil di-${mode === 'create' ? 'tambahkan' : 'perbarui'}.`, 'success');
-          closeModal('machineModal');
-          await fetchAllData(false);
-        } else {
-          applyDemoCrud(mode, 'Mesin', data);
-          showToast(`Mesin berhasil disimpan (Mode Demo).`, 'success');
-          closeModal('machineModal');
-          renderAll();
-        }
-      } catch (err) {
-        showToast(`Gagal menyimpan mesin: ${err.message || err}`, 'error');
-      } finally {
-        setButtonBusy(btn, false, 'Menyimpan...', 'Simpan Mesin');
-      }
-    }
-
-    async function quickUpdateMachineStatus(machineId, newStatus, selectEl) {
-      const m = state.data.Mesin.find(item => item.id === machineId);
-      if (!m) return;
-      const prevStatus = m.status;
-      selectEl.disabled = true;
-
-      try {
-        if (state.apiUrl) {
-          await postApi({ action: 'update', sheet: 'Mesin', data: { id: machineId, status: newStatus } });
-          showToast(`Status ${machineId} diubah ke ${newStatus}.`, 'success');
-          await fetchAllData(false);
-        } else {
-          applyDemoCrud('update', 'Mesin', { id: machineId, status: newStatus });
-          showToast(`Status ${machineId} diubah ke ${newStatus} (Mode Demo).`, 'info');
-          renderAll();
-        }
-      } catch (err) {
-        selectEl.value = prevStatus;
-        showToast(`Gagal ubah status ${machineId}: ${err.message || err}`, 'error');
-      } finally {
-        selectEl.disabled = false;
-      }
-    }
-
-    // =========================================================================
-    // CRUD HANDLERS: WORK ORDERS
-    // =========================================================================
-    function openWorkOrderModal(editId = null) {
-      const modeInput = document.getElementById('woMode');
-      const idInput = document.getElementById('woId');
-      const title = document.getElementById('woModalTitle');
-
-      if (editId) {
-        const w = state.data.WorkOrders.find(item => item.id === editId);
-        if (!w) return;
-        modeInput.value = 'update';
-        title.textContent = `Edit Work Order — ${w.id}`;
-        idInput.value = w.id;
-        idInput.disabled = true;
-        populateMachineSelect('woMesinId', w.mesin_id);
-        document.getElementById('woProduk').value = w.produk;
-        document.getElementById('woTarget').value = w.target;
-        document.getElementById('woSelesai').value = w.selesai;
-        document.getElementById('woStatus').value = w.status;
-        document.getElementById('woDeadline').value = w.deadline || '';
-      } else {
-        modeInput.value = 'create';
-        title.textContent = 'Tambah Work Order Baru';
-        document.getElementById('woForm').reset();
-        idInput.value = '';
-        idInput.disabled = false;
-        populateMachineSelect('woMesinId');
-        document.getElementById('woTarget').value = 500;
-        document.getElementById('woSelesai').value = 0;
-        document.getElementById('woStatus').value = 'Berjalan';
-      }
-      openModal('woModal');
-    }
-
-    async function submitWorkOrderForm(e) {
-      e.preventDefault();
-      const mode = document.getElementById('woMode').value;
-      const btn = document.getElementById('woSubmitBtn');
-      const rawId = document.getElementById('woId').value.trim();
-
-      const data = {
-        mesin_id: document.getElementById('woMesinId').value,
-        produk: document.getElementById('woProduk').value.trim(),
-        target: Math.max(0, num(document.getElementById('woTarget').value)),
-        selesai: Math.max(0, num(document.getElementById('woSelesai').value)),
-        status: document.getElementById('woStatus').value,
-        deadline: document.getElementById('woDeadline').value
-      };
-      if (mode === 'update' || rawId) data.id = rawId;
-
-      setButtonBusy(btn, true, 'Menyimpan...', 'Simpan Work Order');
-      try {
-        if (state.apiUrl) {
-          await postApi({ action: mode, sheet: 'WorkOrders', data });
-          showToast(`Work Order berhasil di-${mode === 'create' ? 'tambahkan' : 'perbarui'}.`, 'success');
-          closeModal('woModal');
-          await fetchAllData(false);
-        } else {
-          applyDemoCrud(mode, 'WorkOrders', data);
-          showToast(`Work Order berhasil disimpan (Mode Demo).`, 'success');
-          closeModal('woModal');
-          renderAll();
-        }
-      } catch (err) {
-        showToast(`Gagal menyimpan Work Order: ${err.message || err}`, 'error');
-      } finally {
-        setButtonBusy(btn, false, 'Menyimpan...', 'Simpan Work Order');
-      }
-    }
-
-    // =========================================================================
-    // CRUD HANDLERS: DOWNTIME
-    // =========================================================================
-    function openDowntimeModal(editId = null) {
-      const modeInput = document.getElementById('dtMode');
-      const idInput = document.getElementById('dtId');
-      const title = document.getElementById('dtModalTitle');
-
-      if (editId) {
-        const d = state.data.Downtime.find(item => item.id === editId);
-        if (!d) return;
-        modeInput.value = 'update';
-        title.textContent = `Edit Downtime — ${d.id}`;
-        idInput.value = d.id;
-        idInput.disabled = true;
-        populateMachineSelect('dtMesinId', d.mesin_id);
-        document.getElementById('dtKategori').value = d.kategori;
-        document.getElementById('dtDurasi').value = d.durasi_menit;
-        document.getElementById('dtStatus').value = d.status;
-        document.getElementById('dtKeterangan').value = d.keterangan;
-      } else {
-        modeInput.value = 'create';
-        title.textContent = 'Lapor Downtime Baru';
-        document.getElementById('dtForm').reset();
-        idInput.value = '';
-        idInput.disabled = false;
-        populateMachineSelect('dtMesinId');
-        document.getElementById('dtDurasi').value = 30;
-        document.getElementById('dtStatus').value = 'Open';
-      }
-      openModal('dtModal');
-    }
-
-    async function submitDowntimeForm(e) {
-      e.preventDefault();
-      const mode = document.getElementById('dtMode').value;
       const btn = document.getElementById('dtSubmitBtn');
-      const rawId = document.getElementById('dtId').value.trim();
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
 
-      const data = {
-        mesin_id: document.getElementById('dtMesinId').value,
-        kategori: document.getElementById('dtKategori').value,
-        durasi_menit: Math.max(0, num(document.getElementById('dtDurasi').value)),
+      const payload = {
+        action: 'logDowntime',
+        machineId: document.getElementById('dtMachine').value,
+        reason: document.getElementById('dtReason').value.trim(),
+        durationMin: Number(document.getElementById('dtDuration').value),
         status: document.getElementById('dtStatus').value,
-        keterangan: document.getElementById('dtKeterangan').value.trim()
+        reporter: document.getElementById('dtReporter').value.trim()
       };
-      if (mode === 'update' || rawId) data.id = rawId;
 
-      setButtonBusy(btn, true, 'Menyimpan...', 'Simpan Laporan');
-      try {
-        if (state.apiUrl) {
-          await postApi({ action: mode, sheet: 'Downtime', data });
-          showToast(`Laporan downtime berhasil di-${mode === 'create' ? 'tambahkan' : 'perbarui'}.`, 'success');
-          closeModal('dtModal');
-          await fetchAllData(false);
-        } else {
-          applyDemoCrud(mode, 'Downtime', data);
-          showToast(`Laporan downtime berhasil disimpan (Mode Demo).`, 'success');
-          closeModal('dtModal');
-          renderAll();
+      const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+      if (state.apiUrl) {
+        try {
+          await fetch(state.apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          showToast('Laporan downtime berhasil dikirim ke Google Sheets.', 'success');
+        } catch (err) {
+          showToast('Gagal kirim ke API, disimpan lokal (Demo).', 'warning');
         }
-      } catch (err) {
-        showToast(`Gagal menyimpan downtime: ${err.message || err}`, 'error');
-      } finally {
-        setButtonBusy(btn, false, 'Menyimpan...', 'Simpan Laporan');
+      } else {
+        showToast('Laporan downtime disimpan (Mode Demo).', 'success');
+      }
+
+      state.downtime.unshift({ time: nowStr, ...payload });
+      const targetMachine = state.machines.find(m => m.id === payload.machineId);
+      if (targetMachine && payload.status !== 'Resolved') {
+        targetMachine.status = 'Down';
+        targetMachine.updated = nowStr;
+      }
+
+      document.getElementById('downtimeForm').reset();
+      document.getElementById('dtDuration').value = 15;
+      btn.disabled = false;
+      btn.textContent = 'Simpan Laporan';
+      closeDowntimeModal();
+      renderAll();
+    }
+
+    // Modal Ubah Status Mesin
+    function openStatusModal(machineId) {
+      state.selectedMachineForStatus = machineId;
+      document.getElementById('statusModalMachine').textContent = machineId;
+      document.getElementById('statusModal').classList.remove('hidden');
+      document.getElementById('statusModal').classList.add('flex');
+    }
+
+    function closeStatusModal() {
+      document.getElementById('statusModal').classList.add('hidden');
+      document.getElementById('statusModal').classList.remove('flex');
+    }
+
+    async function applyMachineStatus(newStatus) {
+      const id = state.selectedMachineForStatus;
+      if (!id) return;
+      const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
+      const machine = state.machines.find(m => m.id === id);
+      if (machine) {
+        machine.status = newStatus;
+        machine.updated = nowStr;
+      }
+      closeStatusModal();
+      renderAll();
+
+      if (state.apiUrl) {
+        try {
+          await fetch(state.apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'updateStatus', machineId: id, status: newStatus })
+          });
+          showToast(`Status ${id} diubah ke ${newStatus}.`, 'success');
+        } catch (err) {
+          showToast(`Gagal sinkronisasi API. Status ${id} diubah lokal.`, 'warning');
+        }
+      } else {
+        showToast(`Status ${id} diubah ke ${newStatus} (Mode Demo).`, 'info');
       }
     }
 
-    // =========================================================================
-    // DELETE CONFIRMATION MODAL
-    // =========================================================================
-    function openDeleteModal(sheet, id, label) {
-      state.pendingDelete = { sheet, id, label };
-      document.getElementById('deleteTargetSheet').textContent = sheet;
-      document.getElementById('deleteTargetLabel').textContent = label || id;
-      openModal('deleteModal');
-    }
-
-    async function executeDelete() {
-      const target = state.pendingDelete;
-      if (!target) return;
-      const btn = document.getElementById('confirmDeleteBtn');
-      setButtonBusy(btn, true, 'Menghapus...', 'Hapus Data');
-      try {
-        if (state.apiUrl) {
-          await postApi({ action: 'delete', sheet: target.sheet, id: target.id });
-          showToast(`Data ${target.id} berhasil dihapus dari ${target.sheet}.`, 'success');
-          closeModal('deleteModal');
-          await fetchAllData(false);
-        } else {
-          applyDemoCrud('delete', target.sheet, null, target.id);
-          showToast(`Data ${target.id} berhasil dihapus (Mode Demo).`, 'success');
-          closeModal('deleteModal');
-          renderAll();
-        }
-      } catch (err) {
-        showToast(`Gagal menghapus data: ${err.message || err}`, 'error');
-      } finally {
-        state.pendingDelete = null;
-        setButtonBusy(btn, false, 'Menghapus...', 'Hapus Data');
-      }
-    }
-
-    // =========================================================================
-    // SETTINGS & AUTO-REFRESH
-    // =========================================================================
-    async function saveAndConnectApi() {
+    // Pengaturan API
+    function saveApiSettings() {
       const url = document.getElementById('apiUrlInput').value.trim();
-      const autoSec = Number(document.getElementById('autoRefreshSelect').value) || 0;
-      const btn = document.getElementById('saveApiBtn');
-
-      if (!url) {
-        showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'error');
-        return;
-      }
-      if (!url.startsWith('https://')) {
-        showToast('URL harus diawali dengan https://', 'error');
-        return;
-      }
-
+      const autoSec = parseInt(document.getElementById('autoRefreshSelect').value, 10);
       state.apiUrl = url;
       state.autoRefreshSec = autoSec;
-      saveConfig();
+      localStorage.setItem(STORAGE_KEYS.apiUrl, url);
+      localStorage.setItem(STORAGE_KEYS.autoRefresh, String(autoSec));
       setupAutoRefresh();
-
-      setButtonBusy(btn, true, 'Menghubungkan...', 'Simpan & Hubungkan');
-      try {
-        await fetchAllData(true);
-      } finally {
-        setButtonBusy(btn, false, 'Menghubungkan...', 'Simpan & Hubungkan');
-      }
+      fetchData(true);
     }
 
-    function updateAutoRefreshFromSettings() {
-      state.autoRefreshSec = Number(document.getElementById('autoRefreshSelect').value) || 0;
-      saveConfig();
-      setupAutoRefresh();
-      showToast(
-        state.autoRefreshSec > 0
-          ? `Auto-refresh diatur setiap ${state.autoRefreshSec} detik.`
-          : 'Auto-refresh dimatikan.',
-        'info'
-      );
-    }
-
-    function disconnectToDemo() {
-      state.apiUrl = '';
-      state.autoRefreshSec = 0;
-      state.hasLiveData = false;
-      state.mode = 'demo';
-      state.data = JSON.parse(JSON.stringify({
-        Mesin: SEED_DATA.Mesin,
-        WorkOrders: SEED_DATA.WorkOrders,
-        Downtime: SEED_DATA.Downtime
-      }));
-      state.updatedAt = SEED_DATA.updated_at;
+    function resetApiSettings() {
       document.getElementById('apiUrlInput').value = '';
       document.getElementById('autoRefreshSelect').value = '0';
-      saveConfig();
+      state.apiUrl = '';
+      state.autoRefreshSec = 0;
+      localStorage.removeItem(STORAGE_KEYS.apiUrl);
+      localStorage.setItem(STORAGE_KEYS.autoRefresh, '0');
       setupAutoRefresh();
-      renderAll();
-      showToast('Koneksi diputus. Kembali ke Mode Demo.', 'info');
+      loadDemoData();
+      showToast('Kembali ke Mode Demo.', 'info');
     }
 
     function setupAutoRefresh() {
-      if (refreshTimer) {
-        clearInterval(refreshTimer);
-        refreshTimer = null;
-      }
+      if (refreshTimer) clearInterval(refreshTimer);
       if (state.autoRefreshSec > 0 && state.apiUrl) {
-        refreshTimer = setInterval(() => fetchAllData(false), state.autoRefreshSec * 1000);
+        refreshTimer = setInterval(() => fetchData(false), state.autoRefreshSec * 1000);
       }
     }
 
-    // =========================================================================
-    // CSV EXPORT (WITH UTF-8 BOM & PROPER ESCAPING)
-    // =========================================================================
-    function csvCell(val) {
-      const s = String(val ?? '');
-      return `"${s.replace(/"/g, '""')}"`;
-    }
-
+    // Export CSV
     function downloadCSV(filename, headers, rows) {
-      const csvContent = '\uFEFF' + [
-        headers.map(csvCell).join(','),
-        ...rows.map(r => r.map(csvCell).join(','))
-      ].join('\r\n');
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const csv = [
+        headers.join(','),
+        ...rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = filename;
-      document.body.appendChild(a);
       a.click();
-      a.remove();
       URL.revokeObjectURL(url);
       showToast(`File ${filename} berhasil diunduh.`, 'success');
     }
 
     function exportMachinesCSV() {
       downloadCSV(
-        'data-mesin.csv',
-        ['ID', 'Nama', 'Area', 'Status', 'Target', 'Output', 'Reject', 'Operator', 'Updated At'],
-        state.data.Mesin.map(m => [m.id, m.nama, m.area, m.status, m.target, m.output, m.reject, m.operator, m.updated_at])
-      );
-    }
-
-    function exportWorkOrdersCSV() {
-      downloadCSV(
-        'data-work-orders.csv',
-        ['ID', 'Mesin ID', 'Produk', 'Target', 'Selesai', 'Status', 'Deadline', 'Updated At'],
-        state.data.WorkOrders.map(w => [w.id, w.mesin_id, w.produk, w.target, w.selesai, w.status, w.deadline, w.updated_at])
+        'status-mesin.csv',
+        ['Mesin', 'Line', 'Status', 'OEE (%)', 'Output', 'Target', 'Operator', 'Update'],
+        state.machines.map(m => [m.id, m.line, m.status, m.oee, m.output, m.target, m.operator, m.updated])
       );
     }
 
     function exportDowntimeCSV() {
       downloadCSV(
         'log-downtime.csv',
-        ['ID', 'Mesin ID', 'Kategori', 'Keterangan', 'Durasi (menit)', 'Status', 'Created At'],
-        state.data.Downtime.map(d => [d.id, d.mesin_id, d.kategori, d.keterangan, d.durasi_menit, d.status, d.created_at])
+        ['Waktu', 'Mesin', 'Alasan', 'Durasi (menit)', 'Pelapor', 'Status'],
+        state.downtime.map(d => [d.time, d.machineId, d.reason, d.durationMin, d.reporter, d.status])
       );
     }
 
-    // ResizeObserver for smooth Chart.js resizing when sidebar toggles
+    // ResizeObserver agar Chart.js mulus saat sidebar di-toggle
     const chartResizeObserver = new ResizeObserver(() => {
       if (outputChart) outputChart.resize();
     });
 
-    // Init
+    // Inisialisasi saat halaman siap
     window.addEventListener('DOMContentLoaded', () => {
-      if (window.innerWidth >= 1024 && localStorage.getItem(SIDEBAR_KEY) === '1') {
+      if (window.innerWidth >= 768 && localStorage.getItem(STORAGE_KEYS.sidebarCollapsed) === '1') {
         document.getElementById('sidebar').classList.add('desktop-collapsed');
       }
       document.getElementById('apiUrlInput').value = state.apiUrl;
       document.getElementById('autoRefreshSelect').value = String(state.autoRefreshSec);
       chartResizeObserver.observe(document.getElementById('chartWrapper'));
+      updateFilterPills();
       navigate('overview');
-      renderAll();
       setupAutoRefresh();
-      if (state.apiUrl) {
-        fetchAllData(false);
-      }
+      fetchData(false);
     });
   </script>
 </body>
