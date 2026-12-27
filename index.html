@@ -1,1868 +1,2078 @@
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProdMon — Monitoring Pabrik</title>
+  <title>ProdMon — Dashboard Monitoring Produksi</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
-          },
-          colors: {
-            bg: '#0b0f17',
-            chrome: '#0f1522',
-            surface: '#131b2b',
-            hover: '#1b263b',
-            accent: '#3b82f6',
-            accentHover: '#2563eb'
-          }
-        }
-      }
-    };
-  </script>
   <style>
-    * { box-sizing: border-box; }
-    html, body {
+    :root {
+      --bg: #0b0f17;
+      --surface: #111827;
+      --surface-elevated: #151e30;
+      --sidebar: #0e1420;
+      --border: #1e293b;
+      --border-soft: #172033;
+      --text: #e5e7eb;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --sky: #38bdf8;
+      --sky-bg: rgba(56, 189, 248, 0.14);
+      --sidebar-w: 236px;
+      --topbar-h: 60px;
+      --radius: 10px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
       margin: 0;
       padding: 0;
-      background-color: #0b0f17;
-      color: #e5e7eb;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      overflow-x: hidden;
-    }
-    .border-subtle { border-color: rgba(255, 255, 255, 0.08); }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-
-    /* Scrollbar Minimalis */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0b0f17; }
-    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.24); }
-
-    /* Sidebar Desktop Collapsible & Mobile Drawer */
-    #sidebar {
-      width: 244px;
-      transition: width 0.22s ease, transform 0.25s ease;
-    }
-    #sidebar.desktop-collapsed {
-      width: 0;
-      overflow: hidden;
-      border-right-width: 0;
-    }
-    @media (max-width: 1023px) {
-      #sidebar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        z-index: 50;
-        width: 244px !important;
-        transform: translateX(-100%);
-      }
-      #sidebar.mobile-open {
-        transform: translateX(0);
-      }
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Animasi Modal, Status & Refresh */
-    .modal-backdrop {
-      background: rgba(5, 8, 15, 0.78);
-      backdrop-filter: blur(4px);
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
     }
-    .modal-panel {
-      animation: modalIn 0.16s ease-out;
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
     }
-    @keyframes modalIn {
-      from { opacity: 0; transform: scale(0.96) translateY(6px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
     }
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 9999px;
-      display: inline-block;
+
+    /* App Layout */
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.22s ease;
+    }
+
+    .sidebar-brand {
+      height: var(--topbar-h);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
       flex-shrink: 0;
     }
-    @keyframes pulseSoft {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
+
+    .brand-text strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
     }
-    .pulse-live { animation: pulseSoft 2s ease-in-out infinite; }
+
+    .brand-text span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .sidebar-nav {
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      color: var(--text-muted);
+      font-weight: 500;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nav-btn.active .nav-badge {
+      background: rgba(59, 130, 246, 0.25);
+      color: #93c5fd;
+    }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 11px;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kbd {
+      font-size: 10px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-muted);
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 35;
+    }
+
+    .main {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      transition: margin-left 0.22s ease;
+    }
+
+    body.sidebar-collapsed .sidebar {
+      transform: translateX(-100%);
+    }
+
+    body.sidebar-collapsed .main {
+      margin-left: 0;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      height: var(--topbar-h);
+      background: rgba(14, 20, 32, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
+      z-index: 30;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: #334155;
+      color: var(--text);
+      background: var(--surface-elevated);
+    }
+
+    .icon-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 380px;
+      min-width: 0;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+
+    .search-box input {
+      width: 100%;
+      height: 34px;
+      padding: 0 12px 0 33px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-box input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .topbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .conn-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+    }
+
+    .conn-pill.live .conn-dot {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+    }
+
+    .conn-pill.live {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    .conn-pill.error .conn-dot {
+      background: var(--red);
+    }
+
+    .conn-pill.error {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .conn-pill.loading .conn-dot {
+      background: var(--amber);
+    }
+
+    .spin {
+      animation: spin 0.8s linear infinite;
+    }
+
     @keyframes spin {
-      from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-    .spin { animation: spin 0.75s linear infinite; }
 
-    /* Date picker dark mode */
-    input[type="date"]::-webkit-calendar-picker-indicator {
-      filter: invert(0.8);
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 12.5px;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      border-color: #334155;
+      color: var(--text);
+      background: var(--surface-elevated);
+    }
+
+    .btn-danger {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #dc2626;
+    }
+
+    .btn-sm {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 11.5px;
+      border-radius: 6px;
+    }
+
+    /* Content Area */
+    .content {
+      padding: 22px 24px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 1440px;
+      width: 100%;
+    }
+
+    .banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+
+    .banner.show {
+      display: flex;
+    }
+
+    .banner-warn {
+      background: rgba(245, 158, 11, 0.08);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+    }
+
+    .banner-error {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+    }
+
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .page-head h1 {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .page-head p {
+      font-size: 12.5px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .kpi-card {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Chart Panel */
+    .panel-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-head h2 {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .panel-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 250px;
+      padding: 14px 18px 16px;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    /* Filter Pills */
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .pill:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+    }
+
+    .pill.active {
+      background: rgba(59, 130, 246, 0.16);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #60a5fa;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+
+    thead th {
+      padding: 10px 16px;
+      text-align: left;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .cell-primary {
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .cell-sub {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      margin-top: 1px;
+    }
+
+    .empty-row td {
+      text-align: center;
+      color: var(--text-dim);
+      padding: 36px 16px;
+    }
+
+    /* Badges & Progress */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge-green { color: #34d399; background: var(--green-bg); }
+    .badge-amber { color: #fbbf24; background: var(--amber-bg); }
+    .badge-red   { color: #f87171; background: var(--red-bg); }
+    .badge-sky   { color: #38bdf8; background: var(--sky-bg); }
+
+    .status-select {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-size: 11.5px;
+      font-weight: 500;
       cursor: pointer;
+      outline: none;
+      background-color: var(--surface-elevated);
+    }
+
+    .status-select.badge-green { color: #34d399; background: var(--green-bg); border-color: rgba(16, 185, 129, 0.25); }
+    .status-select.badge-amber { color: #fbbf24; background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.25); }
+    .status-select.badge-red   { color: #f87171; background: var(--red-bg); border-color: rgba(239, 68, 68, 0.25); }
+    .status-select.badge-sky   { color: #38bdf8; background: var(--sky-bg); border-color: rgba(56, 189, 248, 0.25); }
+    .status-select option {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .progress-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 140px;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(2px);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-sm {
+      max-width: 390px;
+    }
+
+    .modal-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-head h3 {
+      font-size: 14.5px;
+      font-weight: 600;
+    }
+
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .field input:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: rgba(11, 15, 23, 0.45);
+    }
+
+    /* Toasts */
+    .toast-wrap {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 80;
+    }
+
+    .toast {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 12.5px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
+      max-width: 340px;
+    }
+
+    .toast.ok { border-color: rgba(16, 185, 129, 0.45); color: #a7f3d0; }
+    .toast.err { border-color: rgba(239, 68, 68, 0.45); color: #fecaca; }
+
+    /* Responsive */
+    @media (max-width: 1060px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 900px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      body.sidebar-mobile-open .sidebar {
+        transform: translateX(0);
+      }
+      body.sidebar-mobile-open .sidebar-backdrop {
+        display: block;
+      }
+      .main {
+        margin-left: 0;
+      }
+      .topbar {
+        padding: 0 12px;
+        gap: 8px;
+      }
+      .conn-text-time {
+        display: none;
+      }
+      .content {
+        padding: 16px 14px 28px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .btn-label-hide-xs {
+        display: none;
+      }
+      .search-box {
+        max-width: none;
+      }
     }
   </style>
 </head>
-<body class="bg-bg text-slate-200 antialiased">
-  <div class="flex min-h-screen w-full relative">
-    <!-- Backdrop Drawer Mobile -->
-    <div id="mobileBackdrop" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden" onclick="closeMobileSidebar()"></div>
-
-    <!-- Sidebar Kiri Collapsible (4 Menu) -->
-    <aside id="sidebar" class="bg-chrome border-r border-subtle flex flex-col shrink-0 select-none">
-      <div class="h-14 px-4 flex items-center gap-2.5 border-b border-subtle whitespace-nowrap">
-        <div class="w-8 h-8 rounded-lg bg-accent/15 border border-accent/30 flex items-center justify-center shrink-0">
-          <svg class="w-4 h-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/>
-          </svg>
-        </div>
-        <div class="flex flex-col leading-tight">
-          <span class="text-sm font-semibold tracking-tight text-white">ProdMon</span>
-          <span class="text-[10px] text-slate-400 font-medium tracking-widest uppercase">MONITORING PABRIK</span>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">PM</div>
+        <div class="brand-text">
+          <strong>ProdMon</strong>
+          <span>Monitoring Pabrik</span>
         </div>
       </div>
 
-      <nav class="flex-1 p-3 space-y-1 overflow-y-auto whitespace-nowrap">
-        <button data-nav="overview" onclick="navigate('overview')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
-            <rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
-          </svg>
+      <nav class="sidebar-nav" aria-label="Menu utama">
+        <button class="nav-btn active" data-view="ringkasan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
           <span>Ringkasan</span>
+          <span class="nav-badge" id="navCountMesin">0</span>
         </button>
-
-        <button data-nav="workorders" onclick="navigate('workorders')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-            <rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>
-          </svg>
+        <button class="nav-btn" data-view="workorders">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
           <span>Work Order</span>
+          <span class="nav-badge" id="navCountWo">0</span>
         </button>
-
-        <button data-nav="downtime" onclick="navigate('downtime')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-            <path d="M12 9v4M12 17h.01"/>
-          </svg>
+        <button class="nav-btn" data-view="downtime">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
           <span>Downtime</span>
+          <span class="nav-badge" id="navCountDt">0</span>
         </button>
-
-        <div class="pt-3 mt-3 border-t border-subtle">
-          <button data-nav="settings" onclick="navigate('settings')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"/>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.2.6.76 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
-            </svg>
-            <span>Pengaturan API</span>
-          </button>
-        </div>
       </nav>
 
-      <div class="p-3 border-t border-subtle whitespace-nowrap">
-        <div class="px-3 py-2 rounded-lg bg-bg border border-subtle text-[11px] text-slate-400 flex items-center justify-between">
-          <span>Toggle Sidebar</span>
-          <kbd class="px-1.5 py-0.5 rounded bg-hover text-slate-200 font-mono text-[10px] border border-subtle">Ctrl+B</kbd>
-        </div>
+      <div class="sidebar-footer">
+        <span>Toggle sidebar</span>
+        <span class="kbd">Ctrl+B</span>
       </div>
     </aside>
 
-    <!-- Area Konten Utama -->
-    <div class="flex-1 flex flex-col min-w-0">
-      <!-- Topbar -->
-      <header class="sticky top-0 z-30 h-14 bg-chrome/90 backdrop-blur-md border-b border-subtle px-3 sm:px-5 flex items-center gap-2 sm:gap-3">
-        <button id="sidebarToggleBtn" onclick="toggleSidebar()" title="Toggle Sidebar (Ctrl+B)" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-hover border border-transparent hover:border-subtle transition-colors shrink-0">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>
-          </svg>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn" id="btnToggleSidebar" title="Buka/Tutup Sidebar (Ctrl+B)" aria-label="Toggle sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
         </button>
 
-        <div class="relative flex-1 max-w-md min-w-0">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-          </svg>
-          <input id="globalSearch" type="text" oninput="handleSearch(this.value)" placeholder="Cari mesin, WO, produk, operator..." class="w-full h-9 pl-9 pr-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-accent transition-colors" />
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="globalSearch" placeholder="Cari mesin, WO, produk, operator..." autocomplete="off" />
         </div>
 
-        <div class="flex items-center gap-2 ml-auto shrink-0">
-          <!-- Badge Status Koneksi -->
-          <button onclick="navigate('settings')" title="Lihat status & pengaturan API" class="hidden sm:flex items-center gap-2 h-8 px-3 rounded-full bg-surface border border-subtle text-xs font-medium hover:bg-hover transition-colors whitespace-nowrap">
-            <span id="statusDot" class="status-dot bg-slate-500"></span>
-            <span id="statusLabel" class="text-slate-200 tabular-nums">Belum Terhubung</span>
+        <div class="topbar-right">
+          <div class="conn-pill" id="connPill">
+            <span class="conn-dot"></span>
+            <span id="connLabel">Belum Terhubung</span>
+          </div>
+          <button class="icon-btn" id="btnRefresh" title="Muat ulang dari Spreadsheet" aria-label="Refresh data">
+            <svg id="refreshIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
           </button>
-
-          <!-- Tombol Refresh -->
-          <button id="refreshBtn" onclick="fetchAllData(true)" title="Muat ulang data dari Google Sheets" class="w-9 h-9 rounded-lg flex items-center justify-center bg-surface border border-subtle text-slate-400 hover:text-white hover:bg-hover transition-colors">
-            <svg id="refreshIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>
-            </svg>
-          </button>
-
-          <!-- Tombol Primer Lapor Downtime -->
-          <button onclick="openDowntimeModal()" class="h-9 px-3 sm:px-3.5 rounded-lg bg-accent hover:bg-accentHover text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap">
-            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 5v14M5 12h14"/>
-            </svg>
-            <span class="hidden sm:inline">Lapor Downtime</span>
-            <span class="sm:hidden">Lapor</span>
+          <button class="btn btn-primary" id="btnQuickDowntime">
+            <span>+</span>
+            <span class="btn-label-hide-xs">Lapor Downtime</span>
           </button>
         </div>
       </header>
 
-      <!-- Workspace Utama -->
-      <main class="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-5 min-w-0">
-        <!-- Area Banner Status / Error (Hanya tampil jika belum terhubung atau error) -->
-        <div id="statusBanner" class="hidden"></div>
+      <main class="content">
+        <div class="banner banner-warn" id="bannerUnconfigured">
+          <span>URL Apps Script belum diisi. Buka file <strong>index.html</strong> dan tempel URL Web App (berakhiran <strong>/exec</strong>) pada variabel <strong>CONFIG.API_URL</strong> sebelum di-deploy.</span>
+        </div>
 
-        <!-- VIEW 1: RINGKASAN (MESIN) -->
-        <section id="view-overview" class="space-y-5">
-          <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="banner banner-error" id="bannerError">
+          <span id="bannerErrorText">Gagal terhubung ke server.</span>
+          <button class="btn btn-ghost btn-sm" id="btnRetry">Coba Lagi</button>
+        </div>
+
+        <!-- VIEW: RINGKASAN -->
+        <section class="view active" id="view-ringkasan">
+          <div class="page-head">
             <div>
-              <h1 class="text-xl font-semibold tracking-tight text-white">Ringkasan Produksi</h1>
-              <p class="text-xs text-slate-400 mt-0.5">Pantau performa output, kualitas, status mesin, dan kelola data langsung ke Google Sheets.</p>
-            </div>
-            <div class="flex items-center gap-2 text-xs text-slate-400 sm:hidden">
-              <span id="statusDotMobile" class="status-dot bg-slate-500"></span>
-              <span id="statusLabelMobile" class="tabular-nums">Belum Terhubung</span>
+              <h1>Ringkasan Produksi</h1>
+              <p>Pantau output, status mesin, dan kelola data langsung dari Google Sheets.</p>
             </div>
           </div>
 
-          <!-- 4 KPI Card (Murni dari Data Spreadsheet) -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <!-- KPI 1: Mesin Running -->
-            <div class="bg-surface border border-subtle rounded-xl p-4">
-              <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-                <span>Mesin Running</span>
-                <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
-              </div>
-              <div id="kpiRunning" class="text-2xl font-semibold text-white tabular-nums tracking-tight">0 <span class="text-sm font-normal text-slate-400">/ 0</span></div>
-              <div id="kpiRunningDetail" class="flex flex-wrap items-center gap-1.5 mt-2.5 text-[11px] tabular-nums"></div>
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <span class="kpi-label">Total Output</span>
+              <span class="kpi-value" id="kpiOutput">0</span>
+              <span class="kpi-sub" id="kpiOutputSub">Target: 0 pcs (0.0%)</span>
             </div>
-
-            <!-- KPI 2: Total Output / Target -->
-            <div class="bg-surface border border-subtle rounded-xl p-4">
-              <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-                <span>Total Output / Target</span>
-                <svg class="w-4 h-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
-              </div>
-              <div id="kpiOutput" class="text-2xl font-semibold text-white tabular-nums tracking-tight">0 <span class="text-sm font-normal text-slate-400">/ 0</span></div>
-              <div class="mt-2.5 h-1.5 w-full bg-bg rounded-full overflow-hidden">
-                <div id="kpiOutputBar" class="h-full bg-accent rounded-full transition-all duration-300" style="width: 0%"></div>
-              </div>
-              <div id="kpiOutputPct" class="text-[11px] text-slate-400 mt-1.5 tabular-nums">0,0% pencapaian target</div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Mesin Running</span>
+              <span class="kpi-value" id="kpiRunning">0 / 0</span>
+              <span class="kpi-sub" id="kpiRunningSub">0 Downtime · 0 Maint</span>
             </div>
-
-            <!-- KPI 3: Kualitas / Yield -->
-            <div class="bg-surface border border-subtle rounded-xl p-4">
-              <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-                <span>Kualitas / Yield</span>
-                <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              </div>
-              <div id="kpiYield" class="text-2xl font-semibold text-white tabular-nums tracking-tight">0,0%</div>
-              <div id="kpiRejectSub" class="text-[11px] text-slate-400 mt-2.5 tabular-nums">Total reject: 0 pcs</div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Yield Produksi</span>
+              <span class="kpi-value" id="kpiYield">0.0%</span>
+              <span class="kpi-sub" id="kpiYieldSub">Total reject: 0 pcs</span>
             </div>
-
-            <!-- KPI 4: Downtime Aktif -->
-            <div class="bg-surface border border-subtle rounded-xl p-4">
-              <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
-                <span>Downtime Aktif</span>
-                <svg class="w-4 h-4 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-              </div>
-              <div id="kpiDowntime" class="text-2xl font-semibold text-white tabular-nums tracking-tight">0 <span class="text-sm font-normal text-slate-400">kejadian</span></div>
-              <div id="kpiDowntimeSub" class="text-[11px] text-slate-400 mt-2.5 tabular-nums">Total durasi aktif: 0 menit</div>
+            <div class="card kpi-card">
+              <span class="kpi-label">Downtime Aktif</span>
+              <span class="kpi-value" id="kpiDowntime">0</span>
+              <span class="kpi-sub" id="kpiDowntimeSub">Total durasi: 0 menit</span>
             </div>
           </div>
 
-          <!-- Grafik Output vs Target per Mesin -->
-          <div class="bg-surface border border-subtle rounded-xl p-4 sm:p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div>
-                <h2 class="text-sm font-semibold text-white">Output vs Target per Mesin</h2>
-                <p class="text-[11px] text-slate-400">Data diambil langsung dari tab <code class="font-mono text-accent">Mesin</code> di Google Sheets.</p>
-              </div>
-              <div class="flex items-center gap-4 text-[11px] text-slate-400">
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-accent inline-block"></span>Output</span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-600 inline-block"></span>Target</span>
+          <div class="card">
+            <div class="panel-head">
+              <h2>Output vs Target per Mesin</h2>
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-swatch" style="background:#3b82f6"></span>Output</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#334155"></span>Target</span>
               </div>
             </div>
-            <div id="chartWrapper" class="relative w-full h-64 sm:h-72">
+            <div class="chart-wrap" id="chartWrap">
               <canvas id="outputChart"></canvas>
-              <div id="chartEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-bg/60 rounded-xl border border-dashed border-subtle">
-                <svg class="w-8 h-8 text-slate-500 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg>
-                <p id="chartEmptyTitle" class="text-xs font-medium text-slate-300">Belum ada data mesin untuk ditampilkan</p>
-                <p id="chartEmptySub" class="text-[11px] text-slate-500 mt-0.5">Hubungkan API Google Apps Script atau tambahkan data mesin baru.</p>
-              </div>
             </div>
           </div>
 
-          <!-- Tabel Status Mesin -->
-          <div class="bg-surface border border-subtle rounded-xl overflow-hidden">
-            <div class="p-4 border-b border-subtle flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-sm font-semibold text-white mr-1">Status Mesin</h2>
-                <div id="machineFilterPills" class="flex items-center gap-1.5 flex-wrap"></div>
+          <div class="card">
+            <div class="panel-head">
+              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+                <h2>Status Mesin</h2>
+                <div class="pill-group" id="mesinFilters">
+                  <button class="pill active" data-filter="ALL">Semua</button>
+                  <button class="pill" data-filter="Running">Running</button>
+                  <button class="pill" data-filter="Idle">Idle</button>
+                  <button class="pill" data-filter="Downtime">Downtime</button>
+                  <button class="pill" data-filter="Maintenance">Maintenance</button>
+                </div>
               </div>
-              <div class="flex items-center gap-2">
-                <button onclick="exportMachinesCSV()" class="h-8 px-3 rounded-lg bg-bg border border-subtle text-xs font-medium text-slate-300 hover:text-white hover:bg-hover flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  <span>Export CSV</span>
-                </button>
-                <button onclick="openMachineModal()" class="h-8 px-3 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
-                  <span>Tambah Mesin</span>
-                </button>
+              <div class="panel-controls">
+                <button class="btn btn-ghost btn-sm" data-export="Mesin">Export CSV</button>
+                <button class="btn btn-primary btn-sm" id="btnAddMesin">+ Tambah Mesin</button>
               </div>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse min-w-[880px]">
+            <div class="table-wrap">
+              <table>
                 <thead>
-                  <tr class="border-b border-subtle text-[11px] uppercase tracking-wider text-slate-400 bg-chrome/60">
-                    <th class="py-2.5 px-4 font-medium">Mesin</th>
-                    <th class="py-2.5 px-4 font-medium">Line</th>
-                    <th class="py-2.5 px-4 font-medium">Status</th>
-                    <th class="py-2.5 px-4 font-medium w-48">Progress</th>
-                    <th class="py-2.5 px-4 font-medium text-right">Reject</th>
-                    <th class="py-2.5 px-4 font-medium">Operator</th>
-                    <th class="py-2.5 px-4 font-medium text-right">Update</th>
-                    <th class="py-2.5 px-4 font-medium text-right w-24">Aksi</th>
+                  <tr>
+                    <th>Mesin</th>
+                    <th>Line</th>
+                    <th>Status</th>
+                    <th>Yield</th>
+                    <th>Output / Target</th>
+                    <th>Operator</th>
+                    <th>Update</th>
+                    <th>Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="machinesTableBody" class="divide-y divide-white/[0.06] text-sm"></tbody>
+                <tbody id="tbodyMesin"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- VIEW 2: WORK ORDER -->
-        <section id="view-workorders" class="space-y-5 hidden">
-          <div>
-            <h1 class="text-xl font-semibold tracking-tight text-white">Work Order</h1>
-            <p class="text-xs text-slate-400 mt-0.5">Kelola daftar perintah kerja produksi pada tab <code class="font-mono text-accent">WorkOrders</code>.</p>
+        <!-- VIEW: WORK ORDERS -->
+        <section class="view" id="view-workorders">
+          <div class="page-head">
+            <div>
+              <h1>Work Order</h1>
+              <p>Daftar perintah kerja produksi aktif dan progres pencapaiannya.</p>
+            </div>
+            <div class="panel-controls">
+              <button class="btn btn-ghost btn-sm" data-export="WorkOrders">Export CSV</button>
+              <button class="btn btn-primary btn-sm" id="btnAddWo">+ Tambah Work Order</button>
+            </div>
           </div>
 
-          <div class="bg-surface border border-subtle rounded-xl overflow-hidden">
-            <div class="p-4 border-b border-subtle flex flex-wrap items-center justify-between gap-3">
-              <div id="woFilterPills" class="flex items-center gap-1.5 flex-wrap"></div>
-              <div class="flex items-center gap-2">
-                <button onclick="exportWorkOrdersCSV()" class="h-8 px-3 rounded-lg bg-bg border border-subtle text-xs font-medium text-slate-300 hover:text-white hover:bg-hover flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  <span>Export CSV</span>
-                </button>
-                <button onclick="openWorkOrderModal()" class="h-8 px-3 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
-                  <span>Tambah Work Order</span>
-                </button>
+          <div class="card">
+            <div class="panel-head">
+              <div class="pill-group" id="woFilters">
+                <button class="pill active" data-filter="ALL">Semua</button>
+                <button class="pill" data-filter="Berjalan">Berjalan</button>
+                <button class="pill" data-filter="Tertunda">Tertunda</button>
+                <button class="pill" data-filter="Selesai">Selesai</button>
               </div>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse min-w-[820px]">
+            <div class="table-wrap">
+              <table>
                 <thead>
-                  <tr class="border-b border-subtle text-[11px] uppercase tracking-wider text-slate-400 bg-chrome/60">
-                    <th class="py-2.5 px-4 font-medium">No. WO</th>
-                    <th class="py-2.5 px-4 font-medium">Mesin</th>
-                    <th class="py-2.5 px-4 font-medium">Produk</th>
-                    <th class="py-2.5 px-4 font-medium w-48">Progress</th>
-                    <th class="py-2.5 px-4 font-medium">Status</th>
-                    <th class="py-2.5 px-4 font-medium text-right">Target Tanggal</th>
-                    <th class="py-2.5 px-4 font-medium text-right w-24">Aksi</th>
+                  <tr>
+                    <th>No. WO</th>
+                    <th>Mesin</th>
+                    <th>Produk</th>
+                    <th>Progress</th>
+                    <th>Status</th>
+                    <th>Target Tanggal</th>
+                    <th>Update</th>
+                    <th>Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="workOrdersTableBody" class="divide-y divide-white/[0.06] text-sm"></tbody>
+                <tbody id="tbodyWo"></tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- VIEW 3: DOWNTIME -->
-        <section id="view-downtime" class="space-y-5 hidden">
-          <div>
-            <h1 class="text-xl font-semibold tracking-tight text-white">Log Downtime</h1>
-            <p class="text-xs text-slate-400 mt-0.5">Catat dan tindak lanjuti gangguan mesin pada tab <code class="font-mono text-accent">Downtime</code>.</p>
+        <!-- VIEW: DOWNTIME -->
+        <section class="view" id="view-downtime">
+          <div class="page-head">
+            <div>
+              <h1>Log Downtime</h1>
+              <p>Catatan gangguan mesin, kategori masalah, durasi, dan status penanganan.</p>
+            </div>
+            <div class="panel-controls">
+              <button class="btn btn-ghost btn-sm" data-export="Downtime">Export CSV</button>
+              <button class="btn btn-primary btn-sm" id="btnAddDt">+ Lapor Downtime</button>
+            </div>
           </div>
 
-          <div class="bg-surface border border-subtle rounded-xl overflow-hidden">
-            <div class="p-4 border-b border-subtle flex flex-wrap items-center justify-between gap-3">
-              <div id="dtFilterPills" class="flex items-center gap-1.5 flex-wrap"></div>
-              <div class="flex items-center gap-2">
-                <button onclick="exportDowntimeCSV()" class="h-8 px-3 rounded-lg bg-bg border border-subtle text-xs font-medium text-slate-300 hover:text-white hover:bg-hover flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                  <span>Export CSV</span>
-                </button>
-                <button onclick="openDowntimeModal()" class="h-8 px-3 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap">
-                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
-                  <span>Lapor Downtime</span>
-                </button>
+          <div class="card">
+            <div class="panel-head">
+              <div class="pill-group" id="dtFilters">
+                <button class="pill active" data-filter="ALL">Semua</button>
+                <button class="pill" data-filter="Open">Open</button>
+                <button class="pill" data-filter="In Progress">In Progress</button>
+                <button class="pill" data-filter="Closed">Closed</button>
               </div>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse min-w-[880px]">
+            <div class="table-wrap">
+              <table>
                 <thead>
-                  <tr class="border-b border-subtle text-[11px] uppercase tracking-wider text-slate-400 bg-chrome/60">
-                    <th class="py-2.5 px-4 font-medium">ID</th>
-                    <th class="py-2.5 px-4 font-medium">Mesin</th>
-                    <th class="py-2.5 px-4 font-medium">Kategori</th>
-                    <th class="py-2.5 px-4 font-medium">Keterangan</th>
-                    <th class="py-2.5 px-4 font-medium text-right">Durasi</th>
-                    <th class="py-2.5 px-4 font-medium">Status</th>
-                    <th class="py-2.5 px-4 font-medium text-right">Waktu Lapor</th>
-                    <th class="py-2.5 px-4 font-medium text-right w-24">Aksi</th>
+                  <tr>
+                    <th>ID</th>
+                    <th>Mesin</th>
+                    <th>Kategori</th>
+                    <th>Keterangan</th>
+                    <th>Durasi</th>
+                    <th>Status</th>
+                    <th>Dibuat</th>
+                    <th>Aksi</th>
                   </tr>
                 </thead>
-                <tbody id="downtimeTableBody" class="divide-y divide-white/[0.06] text-sm"></tbody>
+                <tbody id="tbodyDt"></tbody>
               </table>
             </div>
-          </div>
-        </section>
-
-        <!-- VIEW 4: PENGATURAN API -->
-        <section id="view-settings" class="space-y-5 hidden">
-          <div>
-            <h1 class="text-xl font-semibold tracking-tight text-white">Pengaturan API</h1>
-            <p class="text-xs text-slate-400 mt-0.5">Konfigurasi koneksi langsung ke Web App Google Apps Script (<code class="font-mono text-accent">Code.gs</code>).</p>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <!-- Kartu Konfigurasi URL -->
-            <div class="lg:col-span-2 bg-surface border border-subtle rounded-xl p-5 space-y-4">
-              <div>
-                <label for="apiUrlInput" class="block text-xs font-medium text-slate-200 mb-1.5">URL Web App Google Apps Script (<code class="text-accent">/exec</code>)</label>
-                <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full h-10 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-accent" />
-                <p class="text-[11px] text-slate-400 mt-1.5">Harus berupa URL publik Google Apps Script yang diawali <code class="text-slate-200">https://</code> dan berakhiran <code class="text-slate-200">/exec</code>.</p>
-              </div>
-
-              <div>
-                <label for="autoRefreshSelect" class="block text-xs font-medium text-slate-200 mb-1.5">Auto-Refresh Data</label>
-                <select id="autoRefreshSelect" onchange="handleAutoRefreshChange()" class="w-full sm:w-56 h-10 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 focus:outline-none focus:border-accent">
-                  <option value="0">Mati</option>
-                  <option value="30">30 detik</option>
-                  <option value="60">60 detik</option>
-                  <option value="300">5 menit</option>
-                </select>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-2 pt-2">
-                <button id="saveApiBtn" onclick="saveAndConnectApi()" class="h-9 px-4 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60">
-                  <span>Simpan &amp; Hubungkan</span>
-                </button>
-                <button id="testApiBtn" onclick="testApiConnection()" class="h-9 px-4 rounded-lg bg-bg border border-subtle hover:bg-hover text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors disabled:opacity-60">
-                  <span>Tes Koneksi</span>
-                </button>
-                <button onclick="clearSavedApiUrl()" class="h-9 px-4 rounded-lg bg-bg border border-subtle hover:bg-hover text-xs font-medium text-slate-400 hover:text-white transition-colors">
-                  Hapus URL Tersimpan
-                </button>
-              </div>
-            </div>
-
-            <!-- Kartu Ringkasan Koneksi Live -->
-            <div class="bg-surface border border-subtle rounded-xl p-5 space-y-4">
-              <div class="flex items-center justify-between gap-2">
-                <h2 class="text-sm font-semibold text-white">Ringkasan Koneksi Live</h2>
-                <span id="diagStatusBadge"></span>
-              </div>
-              <div class="space-y-2 text-xs">
-                <div class="flex items-center justify-between py-1.5 border-b border-subtle">
-                  <span class="text-slate-400">Sumber URL</span>
-                  <span id="diagUrlSource" class="text-slate-200 font-medium">-</span>
-                </div>
-                <div class="flex items-center justify-between py-1.5 border-b border-subtle">
-                  <span class="text-slate-400">Sinkronisasi Terakhir</span>
-                  <span id="diagUpdatedAt" class="text-slate-200 tabular-nums font-medium">-</span>
-                </div>
-                <div class="flex items-center justify-between py-1.5 border-b border-subtle">
-                  <span class="text-slate-400">Tab Mesin</span>
-                  <span id="diagCountMesin" class="text-slate-200 tabular-nums font-medium">0 baris</span>
-                </div>
-                <div class="flex items-center justify-between py-1.5 border-b border-subtle">
-                  <span class="text-slate-400">Tab WorkOrders</span>
-                  <span id="diagCountWO" class="text-slate-200 tabular-nums font-medium">0 baris</span>
-                </div>
-                <div class="flex items-center justify-between py-1.5">
-                  <span class="text-slate-400">Tab Downtime</span>
-                  <span id="diagCountDT" class="text-slate-200 tabular-nums font-medium">0 baris</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Kartu Checklist Backend -->
-          <div class="bg-surface border border-subtle rounded-xl p-5">
-            <h2 class="text-sm font-semibold text-white mb-3">Checklist Backend Google Apps Script</h2>
-            <ul class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-slate-300">
-              <li class="flex items-start gap-2">
-                <span class="text-accent font-bold">&check;</span>
-                <span>Deploy sebagai Web App dengan <strong class="text-white">Execute as = Me</strong>.</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-accent font-bold">&check;</span>
-                <span>Atur <strong class="text-white">Who has access = Anyone</strong> agar bebas login / CORS.</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-accent font-bold">&check;</span>
-                <span>Gunakan URL deployment yang berakhiran <code class="font-mono text-accent">/exec</code>.</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-accent font-bold">&check;</span>
-                <span>Nama tab wajib persis: <code class="font-mono text-white">Mesin</code>, <code class="font-mono text-white">WorkOrders</code>, <code class="font-mono text-white">Downtime</code>.</span>
-              </li>
-              <li class="flex items-start gap-2 md:col-span-2 pt-1 border-t border-subtle text-slate-400">
-                <span class="text-accent font-bold">i</span>
-                <span>Tip: Tempel URL <code class="font-mono text-accent">/exec</code> pada konstanta <code class="font-mono text-slate-200">DEFAULT_API_URL</code> di bagian atas <code class="font-mono text-slate-200">&lt;script&gt;</code> di dalam <code class="font-mono text-slate-200">index.html</code> agar dashboard langsung otomatis terhubung di semua perangkat tanpa input manual.</span>
-              </li>
-            </ul>
           </div>
         </section>
       </main>
     </div>
   </div>
 
-  <!-- MODAL: TAMBAH / EDIT MESIN -->
-  <div id="machineModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="handleBackdropClick(event, 'machineModal')">
-    <div class="modal-panel w-full max-w-lg bg-surface border border-subtle rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-subtle flex items-center justify-between">
-        <h3 id="machineModalTitle" class="text-sm font-semibold text-white">Tambah Mesin</h3>
-        <button type="button" onclick="closeModal('machineModal')" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-hover text-lg">&times;</button>
+  <!-- MODAL: MESIN -->
+  <div class="modal-overlay" id="modalMesin">
+    <form class="modal" id="formMesin">
+      <div class="modal-head">
+        <h3 id="modalMesinTitle">Tambah Mesin</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalMesin" aria-label="Tutup">&times;</button>
       </div>
-      <form id="machineForm" onsubmit="submitMachineForm(event)" class="p-5 space-y-3.5">
-        <input type="hidden" id="mcMode" value="create" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="mcId" class="block text-xs font-medium text-slate-400 mb-1">ID Mesin <span class="text-[10px]">(opsional)</span></label>
-            <input id="mcId" type="text" placeholder="Otomatis dari Code.gs" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-accent read-only:opacity-60 tabular-nums" />
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="mId">ID Mesin (kosongkan = otomatis)</label>
+            <input id="mId" name="id" placeholder="Mis. MC-09" />
           </div>
-          <div>
-            <label for="mcArea" class="block text-xs font-medium text-slate-400 mb-1">Line / Area <span class="text-red-400">*</span></label>
-            <input id="mcArea" type="text" required placeholder="Contoh: Line A" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-accent" />
+          <div class="field">
+            <label for="mArea">Line / Area *</label>
+            <input id="mArea" name="area" placeholder="Mis. Line A" required />
           </div>
-        </div>
-        <div>
-          <label for="mcNama" class="block text-xs font-medium text-slate-400 mb-1">Nama Mesin <span class="text-red-400">*</span></label>
-          <input id="mcNama" type="text" required placeholder="Masukkan nama mesin" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-accent" />
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="mcStatus" class="block text-xs font-medium text-slate-400 mb-1">Status</label>
-            <select id="mcStatus" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 focus:outline-none focus:border-accent">
+          <div class="field full">
+            <label for="mNama">Nama Mesin *</label>
+            <input id="mNama" name="nama" placeholder="Mis. CNC Milling 03" required />
+          </div>
+          <div class="field">
+            <label for="mStatus">Status *</label>
+            <select id="mStatus" name="status" required>
               <option value="Running">Running</option>
               <option value="Idle">Idle</option>
               <option value="Downtime">Downtime</option>
               <option value="Maintenance">Maintenance</option>
             </select>
           </div>
-          <div>
-            <label for="mcOperator" class="block text-xs font-medium text-slate-400 mb-1">Operator</label>
-            <input id="mcOperator" type="text" placeholder="Nama operator" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-accent" />
+          <div class="field">
+            <label for="mOperator">Operator</label>
+            <input id="mOperator" name="operator" placeholder="Nama operator" />
+          </div>
+          <div class="field">
+            <label for="mTarget">Target (pcs)</label>
+            <input id="mTarget" name="target" type="number" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="mOutput">Output (pcs)</label>
+            <input id="mOutput" name="output" type="number" min="0" value="0" />
+          </div>
+          <div class="field full">
+            <label for="mReject">Reject (pcs)</label>
+            <input id="mReject" name="reject" type="number" min="0" value="0" />
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div>
-            <label for="mcTarget" class="block text-xs font-medium text-slate-400 mb-1">Target</label>
-            <input id="mcTarget" type="number" min="0" value="0" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 tabular-nums focus:outline-none focus:border-accent" />
-          </div>
-          <div>
-            <label for="mcOutput" class="block text-xs font-medium text-slate-400 mb-1">Output</label>
-            <input id="mcOutput" type="number" min="0" value="0" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 tabular-nums focus:outline-none focus:border-accent" />
-          </div>
-          <div>
-            <label for="mcReject" class="block text-xs font-medium text-slate-400 mb-1">Reject</label>
-            <input id="mcReject" type="number" min="0" value="0" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 tabular-nums focus:outline-none focus:border-accent" />
-          </div>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('machineModal')" class="h-9 px-4 rounded-lg bg-bg border border-subtle text-xs font-medium text-slate-300 hover:text-white hover:bg-hover transition-colors">Batal</button>
-          <button id="mcSubmitBtn" type="submit" class="h-9 px-4 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60">Simpan</button>
-        </div>
-      </form>
-    </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="modalMesin">Batal</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitMesin">Simpan</button>
+      </div>
+    </form>
   </div>
 
-  <!-- MODAL: TAMBAH / EDIT WORK ORDER -->
-  <div id="woModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="handleBackdropClick(event, 'woModal')">
-    <div class="modal-panel w-full max-w-lg bg-surface border border-subtle rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-subtle flex items-center justify-between">
-        <h3 id="woModalTitle" class="text-sm font-semibold text-white">Tambah Work Order</h3>
-        <button type="button" onclick="closeModal('woModal')" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-hover text-lg">&times;</button>
+  <!-- MODAL: WORK ORDER -->
+  <div class="modal-overlay" id="modalWo">
+    <form class="modal" id="formWo">
+      <div class="modal-head">
+        <h3 id="modalWoTitle">Tambah Work Order</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalWo" aria-label="Tutup">&times;</button>
       </div>
-      <form id="woForm" onsubmit="submitWorkOrderForm(event)" class="p-5 space-y-3.5">
-        <input type="hidden" id="woMode" value="create" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="woId" class="block text-xs font-medium text-slate-400 mb-1">No. WO <span class="text-[10px]">(opsional)</span></label>
-            <input id="woId" type="text" placeholder="Otomatis dari Code.gs" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-accent read-only:opacity-60 tabular-nums" />
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="wId">No. WO (kosongkan = otomatis)</label>
+            <input id="wId" name="id" placeholder="Mis. WO-104" />
           </div>
-          <div>
-            <label for="woMesinId" class="block text-xs font-medium text-slate-400 mb-1">Mesin <span class="text-red-400">*</span></label>
-            <select id="woMesinId" required class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 focus:outline-none focus:border-accent"></select>
+          <div class="field">
+            <label for="wMesin">Mesin *</label>
+            <input id="wMesin" name="mesin_id" list="mesinDatalist" placeholder="Pilih/ketik ID mesin" required />
           </div>
-        </div>
-        <div>
-          <label for="woProduk" class="block text-xs font-medium text-slate-400 mb-1">Produk <span class="text-red-400">*</span></label>
-          <input id="woProduk" type="text" required placeholder="Masukkan nama produk" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-accent" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="woTarget" class="block text-xs font-medium text-slate-400 mb-1">Target</label>
-            <input id="woTarget" type="number" min="0" value="0" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 tabular-nums focus:outline-none focus:border-accent" />
+          <div class="field full">
+            <label for="wProduk">Produk *</label>
+            <input id="wProduk" name="produk" placeholder="Nama produk / part" required />
           </div>
-          <div>
-            <label for="woSelesai" class="block text-xs font-medium text-slate-400 mb-1">Selesai</label>
-            <input id="woSelesai" type="number" min="0" value="0" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 tabular-nums focus:outline-none focus:border-accent" />
+          <div class="field">
+            <label for="wTarget">Target (pcs)</label>
+            <input id="wTarget" name="target" type="number" min="0" value="0" />
           </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="woStatus" class="block text-xs font-medium text-slate-400 mb-1">Status</label>
-            <select id="woStatus" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 focus:outline-none focus:border-accent">
+          <div class="field">
+            <label for="wSelesai">Selesai (pcs)</label>
+            <input id="wSelesai" name="selesai" type="number" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="wStatus">Status *</label>
+            <select id="wStatus" name="status" required>
               <option value="Berjalan">Berjalan</option>
               <option value="Tertunda">Tertunda</option>
               <option value="Selesai">Selesai</option>
             </select>
           </div>
-          <div>
-            <label for="woDeadline" class="block text-xs font-medium text-slate-400 mb-1">Target Tanggal</label>
-            <input id="woDeadline" type="date" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 tabular-nums focus:outline-none focus:border-accent" />
+          <div class="field">
+            <label for="wDeadline">Target Tanggal</label>
+            <input id="wDeadline" name="deadline" type="date" />
           </div>
         </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('woModal')" class="h-9 px-4 rounded-lg bg-bg border border-subtle text-xs font-medium text-slate-300 hover:text-white hover:bg-hover transition-colors">Batal</button>
-          <button id="woSubmitBtn" type="submit" class="h-9 px-4 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60">Simpan</button>
-        </div>
-      </form>
-    </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="modalWo">Batal</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitWo">Simpan</button>
+      </div>
+    </form>
   </div>
 
-  <!-- MODAL: TAMBAH / EDIT DOWNTIME -->
-  <div id="dtModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="handleBackdropClick(event, 'dtModal')">
-    <div class="modal-panel w-full max-w-lg bg-surface border border-subtle rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-subtle flex items-center justify-between">
-        <h3 id="dtModalTitle" class="text-sm font-semibold text-white">Lapor Downtime</h3>
-        <button type="button" onclick="closeModal('dtModal')" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-hover text-lg">&times;</button>
+  <!-- MODAL: DOWNTIME -->
+  <div class="modal-overlay" id="modalDt">
+    <form class="modal" id="formDt">
+      <div class="modal-head">
+        <h3 id="modalDtTitle">Lapor Downtime</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalDt" aria-label="Tutup">&times;</button>
       </div>
-      <form id="dtForm" onsubmit="submitDowntimeForm(event)" class="p-5 space-y-3.5">
-        <input type="hidden" id="dtMode" value="create" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="dtId" class="block text-xs font-medium text-slate-400 mb-1">ID <span class="text-[10px]">(opsional)</span></label>
-            <input id="dtId" type="text" placeholder="Otomatis dari Code.gs" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-accent read-only:opacity-60 tabular-nums" />
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="dId">ID (kosongkan = otomatis)</label>
+            <input id="dId" name="id" placeholder="Mis. DT-003" />
           </div>
-          <div>
-            <label for="dtMesinId" class="block text-xs font-medium text-slate-400 mb-1">Mesin <span class="text-red-400">*</span></label>
-            <select id="dtMesinId" required class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 focus:outline-none focus:border-accent"></select>
+          <div class="field">
+            <label for="dMesin">Mesin *</label>
+            <input id="dMesin" name="mesin_id" list="mesinDatalist" placeholder="Pilih/ketik ID mesin" required />
           </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label for="dtKategori" class="block text-xs font-medium text-slate-400 mb-1">Kategori</label>
-            <select id="dtKategori" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 focus:outline-none focus:border-accent">
+          <div class="field">
+            <label for="dKategori">Kategori *</label>
+            <select id="dKategori" name="kategori" required>
               <option value="Mekanikal">Mekanikal</option>
               <option value="Elektrikal">Elektrikal</option>
+              <option value="Maintenance">Maintenance</option>
               <option value="Material">Material</option>
               <option value="Operator">Operator</option>
-              <option value="Maintenance">Maintenance</option>
+              <option value="Kualitas">Kualitas</option>
               <option value="Lainnya">Lainnya</option>
             </select>
           </div>
-          <div>
-            <label for="dtDurasi" class="block text-xs font-medium text-slate-400 mb-1">Durasi (menit)</label>
-            <input id="dtDurasi" type="number" min="0" value="0" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 tabular-nums focus:outline-none focus:border-accent" />
-          </div>
-          <div>
-            <label for="dtStatus" class="block text-xs font-medium text-slate-400 mb-1">Status</label>
-            <select id="dtStatus" class="w-full h-9 px-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 focus:outline-none focus:border-accent">
+          <div class="field">
+            <label for="dStatus">Status *</label>
+            <select id="dStatus" name="status" required>
               <option value="Open">Open</option>
               <option value="In Progress">In Progress</option>
               <option value="Closed">Closed</option>
             </select>
           </div>
+          <div class="field full">
+            <label for="dDurasi">Durasi (menit)</label>
+            <input id="dDurasi" name="durasi_menit" type="number" min="0" value="0" />
+          </div>
+          <div class="field full">
+            <label for="dKet">Keterangan *</label>
+            <textarea id="dKet" name="keterangan" placeholder="Jelaskan kendala atau tindakan perbaikan..." required></textarea>
+          </div>
         </div>
-        <div>
-          <label for="dtKeterangan" class="block text-xs font-medium text-slate-400 mb-1">Keterangan <span class="text-red-400">*</span></label>
-          <textarea id="dtKeterangan" rows="3" required placeholder="Jelaskan kendala atau tindakan perbaikan..." class="w-full p-3 rounded-lg bg-bg border border-subtle text-sm text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-accent resize-none"></textarea>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('dtModal')" class="h-9 px-4 rounded-lg bg-bg border border-subtle text-xs font-medium text-slate-300 hover:text-white hover:bg-hover transition-colors">Batal</button>
-          <button id="dtSubmitBtn" type="submit" class="h-9 px-4 rounded-lg bg-accent hover:bg-accentHover text-white text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60">Simpan</button>
-        </div>
-      </form>
-    </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="modalDt">Batal</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitDt">Simpan</button>
+      </div>
+    </form>
   </div>
 
-  <!-- MODAL: KONFIRMASI HAPUS (KUSTOM) -->
-  <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" onclick="handleBackdropClick(event, 'deleteModal')">
-    <div class="modal-panel w-full max-w-sm bg-surface border border-subtle rounded-2xl shadow-2xl overflow-hidden">
-      <div class="p-5 space-y-3">
-        <div class="w-10 h-10 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-        </div>
-        <div>
-          <h3 class="text-sm font-semibold text-white">Hapus Data</h3>
-          <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-            Yakin ingin menghapus <strong id="deleteTargetLabel" class="text-white"></strong> dari tab <code id="deleteTargetSheet" class="text-accent font-mono"></code>? Perubahan langsung berlaku di Google Sheets.
-          </p>
-        </div>
-        <div class="flex items-center justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('deleteModal')" class="h-9 px-4 rounded-lg bg-bg border border-subtle text-xs font-medium text-slate-300 hover:text-white hover:bg-hover transition-colors">Batal</button>
-          <button id="confirmDeleteBtn" type="button" onclick="executeDelete()" class="h-9 px-4 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-medium flex items-center gap-1.5 transition-colors disabled:opacity-60">Hapus</button>
-        </div>
+  <!-- MODAL: KONFIRMASI HAPUS -->
+  <div class="modal-overlay" id="modalConfirm">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h3>Konfirmasi Hapus</h3>
+        <button type="button" class="icon-btn" data-close-modal="modalConfirm" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmText" style="color:var(--text-muted);line-height:1.5">Yakin ingin menghapus data ini?</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" data-close-modal="modalConfirm">Batal</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDelete">Hapus</button>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification Stack -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+  <datalist id="mesinDatalist"></datalist>
+  <div class="toast-wrap" id="toastWrap"></div>
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI & STATE
+    // KONFIGURASI BACKEND — Isi URL Web App Google Apps Script (/exec) di sini
     // =========================================================================
-    const DEFAULT_API_URL = ''; // Tempel URL Web App (/exec) di sini agar langsung otomatis terhubung tanpa input manual
-    const STORAGE_KEYS = {
-      apiUrl: 'prodmon_api_url',
-      refreshSec: 'prodmon_refresh_sec',
-      sidebarCollapsed: 'prodmon_sidebar_collapsed'
+    const CONFIG = {
+      API_URL: 'https://script.google.com/macros/s/AKfycbwMdjwpqOKDDtnLZUusriq9sst5BQHdCIKXZP2o_OkZMIw_zp_TH0spdWtZYeA59w2N0A/exec',
+      AUTO_REFRESH_SECONDS: 60 // 0 untuk menonaktifkan auto-refresh
     };
 
-    // Resolusi URL dengan prioritas: localStorage -> DEFAULT_API_URL
-    function resolveApiUrl() {
-      const saved = (localStorage.getItem(STORAGE_KEYS.apiUrl) || '').trim();
-      if (saved) return { url: saved, source: 'localStorage' };
-      const def = (DEFAULT_API_URL || '').trim();
-      if (def) return { url: def, source: 'DEFAULT_API_URL' };
-      return { url: '', source: 'Kosong' };
-    }
-
-    const initialUrlInfo = resolveApiUrl();
-
+    // State Aplikasi
     const state = {
-      currentView: 'overview',
-      apiUrl: initialUrlInfo.url,
-      urlSource: initialUrlInfo.source,
-      refreshSec: Number(localStorage.getItem(STORAGE_KEYS.refreshSec)) || 0,
-      connectionStatus: 'unconfigured', // 'unconfigured' | 'syncing' | 'connected' | 'error'
-      lastError: '',
-      isMutating: false,
-      searchQuery: '',
-      filters: {
-        Mesin: 'Semua',
-        WorkOrders: 'Semua',
-        Downtime: 'Semua'
-      },
-      data: {
-        Mesin: [],
-        WorkOrders: [],
-        Downtime: [],
-        updatedAt: ''
-      },
-      pendingDelete: null // { sheet, id, label }
+      Mesin: [],
+      WorkOrders: [],
+      Downtime: [],
+      updatedAt: '',
+      view: 'ringkasan',
+      search: '',
+      filterMesin: 'ALL',
+      filterWo: 'ALL',
+      filterDt: 'ALL',
+      error: '',
+      loadedOnce: false
     };
 
-    let outputChart = null;
+    let isFetching = false;
     let refreshTimer = null;
+    let outputChart = null;
+    let editModes = { Mesin: null, WorkOrders: null, Downtime: null };
+    let pendingDelete = null;
 
-    const NUMBER_FMT = new Intl.NumberFormat('id-ID');
-    const PERCENT_FMT = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    // Helpers
+    const $ = (id) => document.getElementById(id);
+    const num = (v) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    };
+    const fmt = (n) => num(n).toLocaleString('id-ID');
+    const escapeHtml = (str) => String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
 
-    const ICONS = {
-      spinner: '<svg class="w-3.5 h-3.5 spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
-      edit: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
-      trash: '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
+    const isConfigured = () => {
+      const url = (CONFIG.API_URL || '').trim();
+      return /^https:\/\/script\.google\.com\/.+\/exec(\?.*)?$/i.test(url);
     };
 
-    // =========================================================================
-    // 2. UTILITAS
-    // =========================================================================
-    function escapeHtml(val) {
-      return String(val ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
+    const shortTime = (ts) => {
+      if (!ts) return '';
+      const m = String(ts).match(/(\d{2}:\d{2})/);
+      return m ? m[1] : String(ts);
+    };
 
-    function toNumber(val) {
-      const n = Number(val);
-      return Number.isFinite(n) ? n : 0;
-    }
+    const isClosedStatus = (st) => {
+      const s = String(st || '').toLowerCase();
+      return s === 'closed' || s === 'resolved' || s === 'selesai';
+    };
 
-    function safePercent(part, total, clamp = true) {
-      if (total <= 0) return 0;
-      const val = (part / total) * 100;
-      if (!Number.isFinite(val)) return 0;
-      return clamp ? Math.min(100, Math.max(0, val)) : val;
-    }
+    const badgeClass = (status) => {
+      const s = String(status || '').toLowerCase();
+      if (['running', 'berjalan', 'selesai', 'closed', 'resolved'].includes(s)) return 'badge-green';
+      if (['idle', 'tertunda', 'in progress'].includes(s)) return 'badge-amber';
+      if (['downtime', 'down', 'open'].includes(s)) return 'badge-red';
+      if (['maintenance'].includes(s)) return 'badge-sky';
+      return 'badge-sky';
+    };
 
-    function formatClock(timestamp) {
-      if (!timestamp) return '';
-      const match = String(timestamp).match(/(\d{2}:\d{2})/);
-      return match ? match[1] : String(timestamp);
-    }
-
-    function isValidGasUrl(url) {
-      try {
-        const u = new URL(String(url || '').trim());
-        return u.protocol === 'https:' && u.pathname.endsWith('/exec');
-      } catch {
-        return false;
-      }
-    }
-
-    function getStatusStyle(status) {
-      const s = String(status || '').trim();
-      if (['Running', 'Selesai', 'Closed'].includes(s)) {
-        return { badge: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', dot: 'bg-emerald-400' };
-      }
-      if (['Idle', 'Berjalan', 'In Progress'].includes(s)) {
-        return { badge: 'bg-amber-500/15 text-amber-400 border-amber-500/30', dot: 'bg-amber-400' };
-      }
-      if (['Downtime', 'Tertunda', 'Open'].includes(s)) {
-        return { badge: 'bg-red-500/15 text-red-400 border-red-500/30', dot: 'bg-red-400' };
-      }
-      if (s === 'Maintenance') {
-        return { badge: 'bg-purple-500/15 text-purple-400 border-purple-500/30', dot: 'bg-purple-400' };
-      }
-      return { badge: 'bg-slate-500/15 text-slate-300 border-slate-500/30', dot: 'bg-slate-400' };
-    }
-
-    function renderBadge(status) {
-      const st = getStatusStyle(status);
-      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border whitespace-nowrap ${st.badge}"><span class="status-dot ${st.dot}"></span>${escapeHtml(status || '-')}</span>`;
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const tone = {
-        success: 'border-emerald-500/40 bg-[#0d1f18] text-emerald-300',
-        error: 'border-red-500/40 bg-[#231215] text-red-300',
-        info: 'border-accent/40 bg-[#111c2e] text-blue-300'
-      };
+    function showToast(msg, type = 'ok') {
       const el = document.createElement('div');
-      el.className = `pointer-events-auto flex items-start justify-between gap-3 px-3.5 py-2.5 rounded-xl border text-xs font-medium shadow-xl transition-all duration-200 ${tone[type] || tone.info}`;
-      el.innerHTML = `<span class="leading-relaxed">${escapeHtml(message)}</span><button type="button" onclick="this.parentElement.remove()" class="text-current opacity-60 hover:opacity-100 text-base leading-none">&times;</button>`;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(6px)';
-        setTimeout(() => el.remove(), 220);
-      }, 4200);
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      $('toastWrap').appendChild(el);
+      setTimeout(() => el.remove(), 3400);
     }
 
-    function setButtonBusy(btn, busy, busyLabel, idleLabel) {
-      if (!btn) return;
-      btn.disabled = busy;
-      btn.innerHTML = busy
-        ? `${ICONS.spinner}<span>${escapeHtml(busyLabel)}</span>`
-        : `<span>${escapeHtml(idleLabel)}</span>`;
+    function setConnectionStatus(mode, label) {
+      const pill = $('connPill');
+      pill.className = `conn-pill ${mode}`;
+      $('connLabel').innerHTML = label;
     }
 
-    function csvCell(val) {
-      return `"${String(val ?? '').replace(/"/g, '""')}"`;
+    function syncBanners() {
+      $('bannerUnconfigured').classList.toggle('show', !isConfigured());
+      const showErr = isConfigured() && Boolean(state.error);
+      $('bannerError').classList.toggle('show', showErr);
+      if (showErr) $('bannerErrorText').textContent = state.error;
     }
 
-    function downloadCSV(filename, headers, rows) {
-      if (rows.length === 0) {
-        showToast('Tidak ada data untuk diekspor.', 'info');
+    // API Calls (1:1 dengan Code.gs)
+    async function fetchData(silent = false) {
+      if (!isConfigured()) {
+        setConnectionStatus('', 'Belum Terhubung');
+        syncBanners();
+        renderAll();
         return;
       }
-      const csv = '\uFEFF' + [
-        headers.map(csvCell).join(','),
-        ...rows.map(r => r.map(csvCell).join(','))
-      ].join('\r\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast(`Berhasil mengekspor ${filename}.`, 'success');
-    }
+      if (isFetching) return;
 
-    // Normalisasi baris dari respons Code.gs
-    function normalizeMachine(m) {
-      return {
-        id: String(m.id ?? '').trim(),
-        nama: String(m.nama ?? '').trim(),
-        area: String(m.area ?? '').trim(),
-        status: String(m.status ?? 'Idle').trim(),
-        target: Math.max(0, toNumber(m.target)),
-        output: Math.max(0, toNumber(m.output)),
-        reject: Math.max(0, toNumber(m.reject)),
-        operator: String(m.operator ?? '').trim(),
-        updated_at: String(m.updated_at ?? '').trim()
-      };
-    }
-
-    function normalizeWO(w) {
-      return {
-        id: String(w.id ?? '').trim(),
-        mesin_id: String(w.mesin_id ?? '').trim(),
-        produk: String(w.produk ?? '').trim(),
-        target: Math.max(0, toNumber(w.target)),
-        selesai: Math.max(0, toNumber(w.selesai)),
-        status: String(w.status ?? 'Berjalan').trim(),
-        deadline: String(w.deadline ?? '').trim().slice(0, 10),
-        updated_at: String(w.updated_at ?? '').trim()
-      };
-    }
-
-    function normalizeDowntime(d) {
-      return {
-        id: String(d.id ?? '').trim(),
-        mesin_id: String(d.mesin_id ?? '').trim(),
-        kategori: String(d.kategori ?? 'Lainnya').trim(),
-        keterangan: String(d.keterangan ?? '').trim(),
-        durasi_menit: Math.max(0, toNumber(d.durasi_menit)),
-        status: String(d.status ?? 'Open').trim(),
-        created_at: String(d.created_at ?? '').trim()
-      };
-    }
-
-    // =========================================================================
-    // 3. API LAYER (GOOGLE APPS SCRIPT /exec)
-    // =========================================================================
-    async function fetchFromUrl(url) {
-      const sep = url.includes('?') ? '&' : '?';
-      const res = await fetch(`${url}${sep}t=${Date.now()}`, {
-        method: 'GET',
-        cache: 'no-store'
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`);
-      }
-      const text = await res.text();
-      let json;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        throw new Error('Respons server bukan JSON valid (pastikan akses Web App = Anyone & URL berakhiran /exec).');
-      }
-      if (!json || json.ok !== true) {
-        throw new Error((json && json.error) ? String(json.error) : 'Respons JSON tidak memiliki ok: true.');
-      }
-      if (!json.data || typeof json.data !== 'object') {
-        throw new Error('Struktur JSON tidak sesuai: properti data tidak ditemukan.');
-      }
-      return json;
-    }
-
-    async function fetchAllData(showSuccessToast = false) {
-      const icon = document.getElementById('refreshIcon');
-      const url = (state.apiUrl || '').trim();
-
-      if (!url) {
-        state.connectionStatus = 'unconfigured';
-        state.lastError = '';
-        renderAll();
-        return false;
-      }
-
-      icon.classList.add('spin');
-      state.connectionStatus = 'syncing';
-      state.lastError = '';
-      renderConnectionUI();
+      isFetching = true;
+      $('refreshIcon').classList.add('spin');
+      if (!silent) setConnectionStatus('loading', 'Memuat...');
 
       try {
-        const json = await fetchFromUrl(url);
-        state.data.Mesin = Array.isArray(json.data.Mesin) ? json.data.Mesin.map(normalizeMachine) : [];
-        state.data.WorkOrders = Array.isArray(json.data.WorkOrders) ? json.data.WorkOrders.map(normalizeWO) : [];
-        state.data.Downtime = Array.isArray(json.data.Downtime) ? json.data.Downtime.map(normalizeDowntime) : [];
-        state.data.updatedAt = String(json.updated_at || '');
-        state.connectionStatus = 'connected';
-        state.lastError = '';
-        renderAll();
-        if (showSuccessToast) {
-          showToast('Data berhasil dimuat dari Google Sheets.', 'success');
+        const base = CONFIG.API_URL.trim();
+        const sep = base.includes('?') ? '&' : '?';
+        const res = await fetch(`${base}${sep}action=all`, { method: 'GET' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const json = await res.json();
+        if (!json || !json.ok || !json.data) {
+          throw new Error((json && json.error) || 'Format respons API tidak valid');
         }
-        return true;
+
+        state.Mesin = Array.isArray(json.data.Mesin) ? json.data.Mesin : [];
+        state.WorkOrders = Array.isArray(json.data.WorkOrders) ? json.data.WorkOrders : [];
+        state.Downtime = Array.isArray(json.data.Downtime) ? json.data.Downtime : [];
+        state.updatedAt = json.updated_at || '';
+        state.error = '';
+        state.loadedOnce = true;
+
+        const t = shortTime(state.updatedAt);
+        setConnectionStatus('live', t ? `Live <span class="conn-text-time">${escapeHtml(t)}</span>` : 'Live');
       } catch (err) {
-        state.connectionStatus = 'error';
-        state.lastError = err && err.message ? err.message : String(err);
-        renderAll();
-        showToast(`Gagal memuat data: ${state.lastError}`, 'error');
-        return false;
+        state.error = `Gagal mengambil data dari Spreadsheet: ${err.message}`;
+        setConnectionStatus('error', 'Error');
+        if (!silent) showToast(state.error, 'err');
       } finally {
-        icon.classList.remove('spin');
+        isFetching = false;
+        $('refreshIcon').classList.remove('spin');
+        syncBanners();
+        renderAll();
       }
     }
 
-    async function postApi(payload) {
-      const url = (state.apiUrl || '').trim();
-      if (!url) {
-        throw new Error('URL Web App belum diatur. Buka Pengaturan API terlebih dahulu.');
+    async function postAction(payload) {
+      if (!isConfigured()) {
+        throw new Error('CONFIG.API_URL belum diisi.');
       }
-      // Header text/plain;charset=utf-8 wajib agar tidak memicu CORS preflight OPTIONS
-      const res = await fetch(url, {
+      const res = await fetch(CONFIG.API_URL.trim(), {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`);
-      }
-      const text = await res.text();
-      let json;
-      try {
-        json = JSON.parse(text);
-      } catch {
-        throw new Error('Respons POST bukan JSON valid.');
-      }
-      if (!json || json.ok !== true) {
-        throw new Error((json && json.error) ? String(json.error) : 'Operasi gagal di server.');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (!json || !json.ok) {
+        throw new Error((json && json.error) || 'Operasi ditolak oleh server');
       }
       return json;
     }
 
-    function ensureApiConfigured() {
-      if (!state.apiUrl) {
-        showToast('Atur URL Web App Google Apps Script di menu Pengaturan API terlebih dahulu.', 'error');
-        navigate('settings');
-        return false;
-      }
-      return true;
+    // Rendering
+    function renderAll() {
+      $('navCountMesin').textContent = state.Mesin.length;
+      $('navCountWo').textContent = state.WorkOrders.length;
+      $('navCountDt').textContent = state.Downtime.filter((d) => !isClosedStatus(d.status)).length;
+
+      renderDatalist();
+      renderKpis();
+      renderChart();
+      renderMesinTable();
+      renderWoTable();
+      renderDtTable();
     }
 
-    // =========================================================================
-    // 4. NAVIGASI & AUTO-REFRESH
-    // =========================================================================
-    function navigate(view) {
-      state.currentView = view;
-      ['overview', 'workorders', 'downtime', 'settings'].forEach(v => {
-        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
-      });
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.nav === view;
-        btn.className = `nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-          active
-            ? 'bg-accent/15 text-accent border border-accent/25'
-            : 'text-slate-400 hover:text-white hover:bg-hover border border-transparent'
-        }`;
-      });
-      if (window.innerWidth < 1024) closeMobileSidebar();
-      if (view === 'overview' && outputChart) {
-        requestAnimationFrame(() => outputChart.resize());
-      }
+    function renderDatalist() {
+      $('mesinDatalist').innerHTML = state.Mesin
+        .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.nama || '')}</option>`)
+        .join('');
     }
 
-    function toggleSidebar() {
-      const sb = document.getElementById('sidebar');
-      const backdrop = document.getElementById('mobileBackdrop');
-      if (window.innerWidth < 1024) {
-        const isOpen = sb.classList.toggle('mobile-open');
-        backdrop.classList.toggle('hidden', !isOpen);
-      } else {
-        const collapsed = sb.classList.toggle('desktop-collapsed');
-        localStorage.setItem(STORAGE_KEYS.sidebarCollapsed, collapsed ? '1' : '0');
-      }
-    }
+    function renderKpis() {
+      const totalOutput = state.Mesin.reduce((s, m) => s + num(m.output), 0);
+      const totalTarget = state.Mesin.reduce((s, m) => s + num(m.target), 0);
+      const totalReject = state.Mesin.reduce((s, m) => s + num(m.reject), 0);
+      const ach = totalTarget > 0 ? (totalOutput / totalTarget) * 100 : 0;
+      const yieldPct = totalOutput > 0 ? Math.max(0, Math.min(100, ((totalOutput - totalReject) / totalOutput) * 100)) : 0;
 
-    function closeMobileSidebar() {
-      document.getElementById('sidebar').classList.remove('mobile-open');
-      document.getElementById('mobileBackdrop').classList.add('hidden');
-    }
+      const running = state.Mesin.filter((m) => m.status === 'Running').length;
+      const down = state.Mesin.filter((m) => m.status === 'Downtime').length;
+      const maint = state.Mesin.filter((m) => m.status === 'Maintenance').length;
 
-    function setupAutoRefresh() {
-      if (refreshTimer) {
-        clearInterval(refreshTimer);
-        refreshTimer = null;
-      }
-      if (state.refreshSec > 0 && state.apiUrl) {
-        refreshTimer = setInterval(() => fetchAllData(false), state.refreshSec * 1000);
-      }
-    }
+      const activeDt = state.Downtime.filter((d) => !isClosedStatus(d.status));
+      const totalMin = state.Downtime.reduce((s, d) => s + num(d.durasi_menit), 0);
 
-    function handleSearch(val) {
-      state.searchQuery = String(val || '').trim().toLowerCase();
-      renderTables();
-    }
-
-    function setFilter(sheet, value) {
-      state.filters[sheet] = value;
-      renderFilterPills();
-      renderTables();
-    }
-
-    // =========================================================================
-    // 5. RENDER UI
-    // =========================================================================
-    function renderConnectionUI() {
-      const dot = document.getElementById('statusDot');
-      const label = document.getElementById('statusLabel');
-      const dotM = document.getElementById('statusDotMobile');
-      const labelM = document.getElementById('statusLabelMobile');
-      const banner = document.getElementById('statusBanner');
-      const diagBadge = document.getElementById('diagStatusBadge');
-
-      let dotCls = 'status-dot bg-slate-500';
-      let text = 'Belum Terhubung';
-      let badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border bg-slate-500/15 text-slate-300 border-slate-500/30"><span class="status-dot bg-slate-400"></span>Belum Terhubung</span>`;
-
-      if (state.connectionStatus === 'syncing') {
-        dotCls = 'status-dot bg-accent pulse-live';
-        text = 'Menyinkronkan...';
-        badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border bg-accent/15 text-accent border-accent/30"><span class="status-dot bg-accent pulse-live"></span>Menyinkronkan</span>`;
-        banner.classList.add('hidden');
-      } else if (state.connectionStatus === 'connected') {
-        const jam = formatClock(state.data.updatedAt);
-        dotCls = 'status-dot bg-emerald-400 pulse-live';
-        text = jam ? `Terhubung · ${jam}` : 'Terhubung';
-        badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border bg-emerald-500/15 text-emerald-400 border-emerald-500/30"><span class="status-dot bg-emerald-400"></span>Terhubung</span>`;
-        banner.classList.add('hidden');
-      } else if (state.connectionStatus === 'error') {
-        dotCls = 'status-dot bg-red-400';
-        text = 'Error Koneksi';
-        badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border bg-red-500/15 text-red-400 border-red-500/30"><span class="status-dot bg-red-400"></span>Error Koneksi</span>`;
-        banner.className = 'flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300';
-        banner.innerHTML = `
-          <div class="flex items-start gap-2.5 min-w-0">
-            <span class="status-dot bg-red-400 mt-1"></span>
-            <div>
-              <strong class="text-red-200">Error Koneksi Google Apps Script</strong>
-              <p class="text-red-300/90 mt-0.5 break-all">${escapeHtml(state.lastError || 'Tidak dapat terhubung ke server.')}</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="fetchAllData(true)" class="h-8 px-3 rounded-lg bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-100 font-medium transition-colors">Coba Lagi</button>
-            <button type="button" onclick="navigate('settings')" class="h-8 px-3 rounded-lg bg-bg hover:bg-hover border border-subtle text-slate-200 font-medium transition-colors">Pengaturan API</button>
-          </div>`;
-        banner.classList.remove('hidden');
-      } else {
-        banner.className = 'flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl bg-accent/10 border border-accent/30 text-xs text-blue-200';
-        banner.innerHTML = `
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="status-dot bg-accent"></span>
-            <span>URL Web App Google Apps Script (<code class="font-mono text-white">/exec</code>) belum diatur. Hubungkan ke Google Sheets untuk mulai menampilkan dan mengelola data produksi.</span>
-          </div>
-          <button type="button" onclick="navigate('settings')" class="h-8 px-3 rounded-lg bg-accent hover:bg-accentHover text-white font-medium transition-colors shrink-0">Buka Pengaturan API</button>`;
-        banner.classList.remove('hidden');
-      }
-
-      dot.className = dotCls;
-      label.textContent = text;
-      dotM.className = dotCls;
-      labelM.textContent = text;
-      diagBadge.innerHTML = badgeHtml;
-
-      document.getElementById('diagUrlSource').textContent = state.urlSource;
-      document.getElementById('diagUpdatedAt').textContent = state.data.updatedAt || '-';
-      document.getElementById('diagCountMesin').textContent = `${state.data.Mesin.length} baris`;
-      document.getElementById('diagCountWO').textContent = `${state.data.WorkOrders.length} baris`;
-      document.getElementById('diagCountDT').textContent = `${state.data.Downtime.length} baris`;
-    }
-
-    function renderKPIs() {
-      const machines = state.data.Mesin;
-      const downtimes = state.data.Downtime;
-
-      const totalMesin = machines.length;
-      const running = machines.filter(m => m.status === 'Running').length;
-      const idle = machines.filter(m => m.status === 'Idle').length;
-      const downMaint = machines.filter(m => m.status === 'Downtime' || m.status === 'Maintenance').length;
-
-      const totalOutput = machines.reduce((sum, m) => sum + m.output, 0);
-      const totalTarget = machines.reduce((sum, m) => sum + m.target, 0);
-      const pctOutput = safePercent(totalOutput, totalTarget, true);
-
-      const totalReject = machines.reduce((sum, m) => sum + m.reject, 0);
-      const yieldPct = totalOutput > 0 ? safePercent(totalOutput - totalReject, totalOutput, true) : 0;
-
-      const activeDT = downtimes.filter(d => d.status !== 'Closed');
-      const activeDurasi = activeDT.reduce((sum, d) => sum + d.durasi_menit, 0);
-
-      document.getElementById('kpiRunning').innerHTML = `${NUMBER_FMT.format(running)} <span class="text-sm font-normal text-slate-400">/ ${NUMBER_FMT.format(totalMesin)}</span>`;
-      document.getElementById('kpiRunningDetail').innerHTML = `
-        <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/25">${NUMBER_FMT.format(idle)} Idle</span>
-        <span class="px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/25">${NUMBER_FMT.format(downMaint)} Down / Maint</span>
-      `;
-
-      document.getElementById('kpiOutput').innerHTML = `${NUMBER_FMT.format(totalOutput)} <span class="text-sm font-normal text-slate-400">/ ${NUMBER_FMT.format(totalTarget)}</span>`;
-      document.getElementById('kpiOutputBar').style.width = `${pctOutput.toFixed(1)}%`;
-      document.getElementById('kpiOutputPct').textContent = `${PERCENT_FMT.format(pctOutput)}% pencapaian target`;
-
-      document.getElementById('kpiYield').textContent = `${PERCENT_FMT.format(yieldPct)}%`;
-      document.getElementById('kpiRejectSub').textContent = `Total reject: ${NUMBER_FMT.format(totalReject)} pcs`;
-
-      document.getElementById('kpiDowntime').innerHTML = `${NUMBER_FMT.format(activeDT.length)} <span class="text-sm font-normal text-slate-400">kejadian</span>`;
-      document.getElementById('kpiDowntimeSub').textContent = `Total durasi aktif: ${NUMBER_FMT.format(activeDurasi)} menit`;
+      $('kpiOutput').textContent = fmt(totalOutput);
+      $('kpiOutputSub').textContent = `Target: ${fmt(totalTarget)} pcs (${ach.toFixed(1)}%)`;
+      $('kpiRunning').textContent = `${running} / ${state.Mesin.length}`;
+      $('kpiRunningSub').textContent = `${down} Downtime · ${maint} Maint`;
+      $('kpiYield').textContent = `${yieldPct.toFixed(1)}%`;
+      $('kpiYieldSub').textContent = `Total reject: ${fmt(totalReject)} pcs`;
+      $('kpiDowntime').textContent = fmt(activeDt.length);
+      $('kpiDowntimeSub').textContent = `Total durasi: ${fmt(totalMin)} menit`;
     }
 
     function renderChart() {
-      const machines = state.data.Mesin;
-      const emptyEl = document.getElementById('chartEmpty');
-      const canvas = document.getElementById('outputChart');
+      if (typeof Chart === 'undefined') return;
+      const labels = state.Mesin.map((m) => m.id || '-');
+      const outputs = state.Mesin.map((m) => num(m.output));
+      const targets = state.Mesin.map((m) => num(m.target));
 
-      if (machines.length === 0) {
-        emptyEl.classList.remove('hidden');
-        document.getElementById('chartEmptyTitle').textContent =
-          state.connectionStatus === 'unconfigured'
-            ? 'API Google Apps Script belum terhubung'
-            : state.connectionStatus === 'error'
-            ? 'Gagal memuat data grafik'
-            : 'Belum ada data mesin di Google Sheets';
-        document.getElementById('chartEmptySub').textContent =
-          state.connectionStatus === 'unconfigured'
-            ? 'Buka menu Pengaturan API untuk menghubungkan URL Web App (/exec).'
-            : state.connectionStatus === 'error'
-            ? 'Periksa pesan error di atas lalu klik Coba Lagi.'
-            : 'Klik "+ Tambah Mesin" untuk menambahkan baris pertama.';
-        if (outputChart) {
-          outputChart.data.labels = [];
-          outputChart.data.datasets[0].data = [];
-          outputChart.data.datasets[1].data = [];
-          outputChart.update();
-        }
-        return;
-      }
-
-      emptyEl.classList.add('hidden');
-      const labels = machines.map(m => m.id || m.nama);
-      const outputs = machines.map(m => m.output);
-      const targets = machines.map(m => m.target);
-
-      const ctx = canvas.getContext('2d');
       if (outputChart) {
         outputChart.data.labels = labels;
         outputChart.data.datasets[0].data = outputs;
         outputChart.data.datasets[1].data = targets;
-        outputChart.update();
+        outputChart.update('none');
         return;
       }
 
-      outputChart = new Chart(ctx, {
+      outputChart = new Chart($('outputChart'), {
         type: 'bar',
         data: {
           labels,
           datasets: [
-            { label: 'Output', data: outputs, backgroundColor: '#3b82f6', borderRadius: 6, maxBarThickness: 32 },
-            { label: 'Target', data: targets, backgroundColor: '#475569', borderRadius: 6, maxBarThickness: 32 }
+            {
+              label: 'Output',
+              data: outputs,
+              backgroundColor: '#3b82f6',
+              borderRadius: 5,
+              maxBarThickness: 28
+            },
+            {
+              label: 'Target',
+              data: targets,
+              backgroundColor: '#334155',
+              borderRadius: 5,
+              maxBarThickness: 28
+            }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: '#0f1522',
-              borderColor: 'rgba(255,255,255,0.12)',
+              backgroundColor: '#0f172a',
+              borderColor: '#334155',
               borderWidth: 1,
               titleColor: '#f8fafc',
               bodyColor: '#cbd5e1',
-              padding: 10,
-              cornerRadius: 8
+              padding: 10
             }
           },
           scales: {
             x: {
               grid: { display: false },
-              ticks: { color: '#94a3b8', font: { size: 11 } },
-              border: { color: 'rgba(255,255,255,0.08)' }
+              ticks: { color: '#94a3b8', font: { size: 11 } }
             },
             y: {
               beginAtZero: true,
-              grid: { color: 'rgba(255,255,255,0.06)' },
-              ticks: { color: '#94a3b8', font: { size: 11 } },
-              border: { display: false }
+              grid: { color: 'rgba(148, 163, 184, 0.08)' },
+              ticks: { color: '#64748b', font: { size: 11 } }
             }
           }
         }
       });
     }
 
-    function renderFilterPills() {
-      const build = (containerId, sheet, items) => {
-        const current = state.filters[sheet];
-        document.getElementById(containerId).innerHTML = items.map(item => {
-          const active = item === current;
-          const cls = active
-            ? 'bg-accent/15 text-accent border-accent/40'
-            : 'bg-bg text-slate-400 border-subtle hover:text-white hover:bg-hover';
-          return `<button type="button" onclick="setFilter('${sheet}', '${escapeHtml(item)}')" class="px-2.5 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap ${cls}">${escapeHtml(item)}</button>`;
-        }).join('');
-      };
-
-      build('machineFilterPills', 'Mesin', ['Semua', 'Running', 'Idle', 'Downtime', 'Maintenance']);
-      build('woFilterPills', 'WorkOrders', ['Semua', 'Berjalan', 'Tertunda', 'Selesai']);
-      build('dtFilterPills', 'Downtime', ['Semua', 'Open', 'In Progress', 'Closed']);
+    function emptyMessage(colspan, entityLabel) {
+      if (!isConfigured()) return `<tr class="empty-row"><td colspan="${colspan}">API URL belum dikonfigurasi pada CONFIG.API_URL.</td></tr>`;
+      if (isFetching && !state.loadedOnce) return `<tr class="empty-row"><td colspan="${colspan}">Memuat data dari Google Sheets...</td></tr>`;
+      return `<tr class="empty-row"><td colspan="${colspan}">Tidak ada ${entityLabel} ditemukan.</td></tr>`;
     }
 
-    function getMachineNameById(id) {
-      const found = state.data.Mesin.find(m => m.id === id);
-      return found ? found.nama : '';
+    function matchesSearch(obj) {
+      if (!state.search) return true;
+      const q = state.search.toLowerCase();
+      return Object.values(obj).some((v) => String(v ?? '').toLowerCase().includes(q));
     }
 
-    function renderEmptyRow(colspan, message) {
-      return `<tr><td colspan="${colspan}" class="py-12 px-4 text-center text-xs text-slate-400">${escapeHtml(message)}</td></tr>`;
-    }
-
-    function renderTables() {
-      const q = state.searchQuery;
-      const defaultEmptyMsg =
-        state.connectionStatus === 'unconfigured'
-          ? 'Hubungkan URL Web App di Pengaturan API untuk memuat data.'
-          : state.connectionStatus === 'error'
-          ? 'Gagal memuat data dari Google Sheets. Klik "Coba Lagi" pada banner di atas.'
-          : '';
-
-      // 1. Tabel Mesin
-      const mcBody = document.getElementById('machinesTableBody');
-      const filteredMachines = state.data.Mesin.filter(m => {
-        const okFilter = state.filters.Mesin === 'Semua' || m.status === state.filters.Mesin;
-        const okSearch = !q || [m.id, m.nama, m.area, m.status, m.operator].some(v => String(v).toLowerCase().includes(q));
-        return okFilter && okSearch;
+    function renderMesinTable() {
+      const rows = state.Mesin.filter((m) => {
+        if (state.filterMesin !== 'ALL' && m.status !== state.filterMesin) return false;
+        return matchesSearch(m);
       });
-      if (filteredMachines.length === 0) {
-        mcBody.innerHTML = renderEmptyRow(8, defaultEmptyMsg || 'Tidak ada data mesin ditemukan.');
-      } else {
-        mcBody.innerHTML = filteredMachines.map(m => {
-          const pct = safePercent(m.output, m.target, true);
-          const barColor = pct >= 85 ? 'bg-emerald-500' : pct >= 55 ? 'bg-amber-500' : 'bg-red-500';
-          const st = getStatusStyle(m.status);
-          const idEsc = escapeHtml(m.id);
-          return `
-            <tr class="hover:bg-hover/60 transition-colors">
-              <td class="py-3 px-4">
-                <div class="font-medium text-white tabular-nums">${idEsc}</div>
-                <div class="text-[11px] text-slate-400">${escapeHtml(m.nama || '-')}</div>
-              </td>
-              <td class="py-3 px-4 text-xs text-slate-300">${escapeHtml(m.area || '-')}</td>
-              <td class="py-3 px-4">
-                <select aria-label="Status ${idEsc}" onchange="quickUpdateMachineStatus('${idEsc}', this.value, this)" class="text-xs font-medium rounded-full px-2.5 py-1 border cursor-pointer focus:outline-none focus:ring-1 focus:ring-accent bg-chrome ${st.badge}">
-                  ${['Running', 'Idle', 'Downtime', 'Maintenance'].map(opt =>
-                    `<option value="${opt}" class="bg-surface text-slate-200" ${m.status === opt ? 'selected' : ''}>${opt}</option>`
-                  ).join('')}
-                </select>
-              </td>
-              <td class="py-3 px-4">
-                <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1 tabular-nums">
-                  <span><strong class="text-slate-100">${NUMBER_FMT.format(m.output)}</strong> / ${NUMBER_FMT.format(m.target)}</span>
-                  <span>${PERCENT_FMT.format(pct)}%</span>
-                </div>
-                <div class="h-1.5 bg-bg rounded-full overflow-hidden">
-                  <div class="h-full ${barColor} rounded-full" style="width:${pct.toFixed(1)}%"></div>
-                </div>
-              </td>
-              <td class="py-3 px-4 text-right text-xs font-medium text-slate-200 tabular-nums">${NUMBER_FMT.format(m.reject)}</td>
-              <td class="py-3 px-4 text-xs text-slate-300">${escapeHtml(m.operator || '-')}</td>
-              <td class="py-3 px-4 text-right text-xs text-slate-400 tabular-nums">${escapeHtml(formatClock(m.updated_at) || '-')}</td>
-              <td class="py-3 px-4 text-right">
-                <div class="inline-flex items-center gap-1">
-                  <button type="button" onclick="openMachineModal('${idEsc}')" title="Edit Mesin" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-hover transition-colors">${ICONS.edit}</button>
-                  <button type="button" onclick="openDeleteModal('Mesin', '${idEsc}', '${escapeHtml(m.id + (m.nama ? ' — ' + m.nama : ''))}')" title="Hapus Mesin" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors">${ICONS.trash}</button>
-                </div>
-              </td>
-            </tr>`;
-        }).join('');
-      }
 
-      // 2. Tabel Work Order
-      const woBody = document.getElementById('workOrdersTableBody');
-      const filteredWO = state.data.WorkOrders.filter(w => {
-        const okFilter = state.filters.WorkOrders === 'Semua' || w.status === state.filters.WorkOrders;
-        const mName = getMachineNameById(w.mesin_id);
-        const okSearch = !q || [w.id, w.mesin_id, mName, w.produk, w.status, w.deadline].some(v => String(v).toLowerCase().includes(q));
-        return okFilter && okSearch;
-      });
-      if (filteredWO.length === 0) {
-        woBody.innerHTML = renderEmptyRow(7, defaultEmptyMsg || 'Tidak ada Work Order ditemukan.');
-      } else {
-        woBody.innerHTML = filteredWO.map(w => {
-          const pct = safePercent(w.selesai, w.target, true);
-          const mName = getMachineNameById(w.mesin_id);
-          const idEsc = escapeHtml(w.id);
-          return `
-            <tr class="hover:bg-hover/60 transition-colors">
-              <td class="py-3 px-4 font-medium text-white tabular-nums">${idEsc}</td>
-              <td class="py-3 px-4">
-                <div class="text-xs font-medium text-slate-200 tabular-nums">${escapeHtml(w.mesin_id || '-')}</div>
-                ${mName ? `<div class="text-[10px] text-slate-400">${escapeHtml(mName)}</div>` : ''}
-              </td>
-              <td class="py-3 px-4 text-slate-200">${escapeHtml(w.produk || '-')}</td>
-              <td class="py-3 px-4">
-                <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1 tabular-nums">
-                  <span><strong class="text-slate-100">${NUMBER_FMT.format(w.selesai)}</strong> / ${NUMBER_FMT.format(w.target)}</span>
-                  <span>${PERCENT_FMT.format(pct)}%</span>
-                </div>
-                <div class="h-1.5 bg-bg rounded-full overflow-hidden">
-                  <div class="h-full bg-accent rounded-full" style="width:${pct.toFixed(1)}%"></div>
-                </div>
-              </td>
-              <td class="py-3 px-4">${renderBadge(w.status)}</td>
-              <td class="py-3 px-4 text-right text-xs text-slate-400 tabular-nums">${escapeHtml(w.deadline || '-')}</td>
-              <td class="py-3 px-4 text-right">
-                <div class="inline-flex items-center gap-1">
-                  <button type="button" onclick="openWorkOrderModal('${idEsc}')" title="Edit Work Order" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-hover transition-colors">${ICONS.edit}</button>
-                  <button type="button" onclick="openDeleteModal('WorkOrders', '${idEsc}', '${escapeHtml(w.id + (w.produk ? ' — ' + w.produk : ''))}')" title="Hapus Work Order" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors">${ICONS.trash}</button>
-                </div>
-              </td>
-            </tr>`;
-        }).join('');
-      }
-
-      // 3. Tabel Downtime
-      const dtBody = document.getElementById('downtimeTableBody');
-      const filteredDT = state.data.Downtime.filter(d => {
-        const okFilter = state.filters.Downtime === 'Semua' || d.status === state.filters.Downtime;
-        const mName = getMachineNameById(d.mesin_id);
-        const okSearch = !q || [d.id, d.mesin_id, mName, d.kategori, d.keterangan, d.status].some(v => String(v).toLowerCase().includes(q));
-        return okFilter && okSearch;
-      });
-      if (filteredDT.length === 0) {
-        dtBody.innerHTML = renderEmptyRow(8, defaultEmptyMsg || 'Tidak ada catatan downtime ditemukan.');
-      } else {
-        dtBody.innerHTML = filteredDT.map(d => {
-          const mName = getMachineNameById(d.mesin_id);
-          const idEsc = escapeHtml(d.id);
-          return `
-            <tr class="hover:bg-hover/60 transition-colors">
-              <td class="py-3 px-4 font-medium text-white tabular-nums">${idEsc}</td>
-              <td class="py-3 px-4">
-                <div class="text-xs font-medium text-slate-200 tabular-nums">${escapeHtml(d.mesin_id || '-')}</div>
-                ${mName ? `<div class="text-[10px] text-slate-400">${escapeHtml(mName)}</div>` : ''}
-              </td>
-              <td class="py-3 px-4 text-xs text-slate-300">${escapeHtml(d.kategori || '-')}</td>
-              <td class="py-3 px-4 text-xs text-slate-200 max-w-xs">${escapeHtml(d.keterangan || '-')}</td>
-              <td class="py-3 px-4 text-right text-xs font-medium text-red-400 tabular-nums">${NUMBER_FMT.format(d.durasi_menit)} menit</td>
-              <td class="py-3 px-4">${renderBadge(d.status)}</td>
-              <td class="py-3 px-4 text-right text-xs text-slate-400 tabular-nums">${escapeHtml(d.created_at || '-')}</td>
-              <td class="py-3 px-4 text-right">
-                <div class="inline-flex items-center gap-1">
-                  <button type="button" onclick="openDowntimeModal('${idEsc}')" title="Edit Downtime" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-hover transition-colors">${ICONS.edit}</button>
-                  <button type="button" onclick="openDeleteModal('Downtime', '${idEsc}', '${escapeHtml(d.id + (d.kategori ? ' — ' + d.kategori : ''))}')" title="Hapus Downtime" class="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors">${ICONS.trash}</button>
-                </div>
-              </td>
-            </tr>`;
-        }).join('');
-      }
-    }
-
-    function renderAll() {
-      renderConnectionUI();
-      renderKPIs();
-      renderChart();
-      renderFilterPills();
-      renderTables();
-    }
-
-    // =========================================================================
-    // 6. MODAL & CRUD
-    // =========================================================================
-    function openModal(id) {
-      const el = document.getElementById(id);
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-    }
-
-    function closeModal(id) {
-      if (state.isMutating) return;
-      const el = document.getElementById(id);
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-    }
-
-    function handleBackdropClick(event, modalId) {
-      if (event.target === event.currentTarget && !state.isMutating) {
-        closeModal(modalId);
-      }
-    }
-
-    function populateMachineSelect(selectId, selectedId = '') {
-      const sel = document.getElementById(selectId);
-      const opts = state.data.Mesin.map(m =>
-        `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)}${m.nama ? ' — ' + escapeHtml(m.nama) : ''}</option>`
-      );
-      if (selectedId && !state.data.Mesin.some(m => m.id === selectedId)) {
-        opts.unshift(`<option value="${escapeHtml(selectedId)}">${escapeHtml(selectedId)} (tersimpan)</option>`);
-      }
-      sel.innerHTML = opts.length > 0
-        ? opts.join('')
-        : '<option value="">Belum ada data mesin</option>';
-      if (selectedId) sel.value = selectedId;
-    }
-
-    // --- CRUD: MESIN ---
-    function openMachineModal(editId = null) {
-      if (!ensureApiConfigured()) return;
-      const mode = document.getElementById('mcMode');
-      const idEl = document.getElementById('mcId');
-      const title = document.getElementById('machineModalTitle');
-
-      if (editId) {
-        const m = state.data.Mesin.find(item => item.id === editId);
-        if (!m) return;
-        mode.value = 'update';
-        title.textContent = `Edit Mesin — ${m.id}`;
-        idEl.value = m.id;
-        idEl.readOnly = true;
-        document.getElementById('mcNama').value = m.nama;
-        document.getElementById('mcArea').value = m.area;
-        document.getElementById('mcStatus').value = m.status;
-        document.getElementById('mcTarget').value = m.target;
-        document.getElementById('mcOutput').value = m.output;
-        document.getElementById('mcReject').value = m.reject;
-        document.getElementById('mcOperator').value = m.operator;
-      } else {
-        mode.value = 'create';
-        title.textContent = 'Tambah Mesin';
-        document.getElementById('machineForm').reset();
-        idEl.value = '';
-        idEl.readOnly = false;
-      }
-      openModal('machineModal');
-    }
-
-    async function submitMachineForm(event) {
-      event.preventDefault();
-      if (!ensureApiConfigured()) return;
-      const action = document.getElementById('mcMode').value;
-      const btn = document.getElementById('mcSubmitBtn');
-      const rawId = document.getElementById('mcId').value.trim();
-
-      const data = {
-        nama: document.getElementById('mcNama').value.trim(),
-        area: document.getElementById('mcArea').value.trim(),
-        status: document.getElementById('mcStatus').value,
-        target: Math.max(0, toNumber(document.getElementById('mcTarget').value)),
-        output: Math.max(0, toNumber(document.getElementById('mcOutput').value)),
-        reject: Math.max(0, toNumber(document.getElementById('mcReject').value)),
-        operator: document.getElementById('mcOperator').value.trim()
-      };
-      if (action === 'update' || rawId) data.id = rawId;
-
-      state.isMutating = true;
-      setButtonBusy(btn, true, 'Menyimpan...', 'Simpan');
-      try {
-        await postApi({ action, sheet: 'Mesin', data });
-        showToast(action === 'create' ? 'Mesin berhasil ditambahkan.' : 'Mesin berhasil diperbarui.', 'success');
-        state.isMutating = false;
-        closeModal('machineModal');
-        await fetchAllData(false);
-      } catch (err) {
-        showToast(`Gagal menyimpan mesin: ${err.message || err}`, 'error');
-      } finally {
-        state.isMutating = false;
-        setButtonBusy(btn, false, 'Menyimpan...', 'Simpan');
-      }
-    }
-
-    async function quickUpdateMachineStatus(machineId, newStatus, selectEl) {
-      if (!ensureApiConfigured()) return;
-      const m = state.data.Mesin.find(item => item.id === machineId);
-      if (!m) return;
-      const prevStatus = m.status;
-      selectEl.disabled = true;
-
-      try {
-        await postApi({ action: 'update', sheet: 'Mesin', data: { id: machineId, status: newStatus } });
-        showToast(`Status ${machineId} diubah ke ${newStatus}.`, 'success');
-        await fetchAllData(false);
-      } catch (err) {
-        selectEl.value = prevStatus;
-        showToast(`Gagal ubah status ${machineId}: ${err.message || err}`, 'error');
-      } finally {
-        selectEl.disabled = false;
-      }
-    }
-
-    // --- CRUD: WORK ORDER ---
-    function openWorkOrderModal(editId = null) {
-      if (!ensureApiConfigured()) return;
-      const mode = document.getElementById('woMode');
-      const idEl = document.getElementById('woId');
-      const title = document.getElementById('woModalTitle');
-
-      if (editId) {
-        const w = state.data.WorkOrders.find(item => item.id === editId);
-        if (!w) return;
-        mode.value = 'update';
-        title.textContent = `Edit Work Order — ${w.id}`;
-        idEl.value = w.id;
-        idEl.readOnly = true;
-        populateMachineSelect('woMesinId', w.mesin_id);
-        document.getElementById('woProduk').value = w.produk;
-        document.getElementById('woTarget').value = w.target;
-        document.getElementById('woSelesai').value = w.selesai;
-        document.getElementById('woStatus').value = w.status;
-        document.getElementById('woDeadline').value = w.deadline || '';
-      } else {
-        mode.value = 'create';
-        title.textContent = 'Tambah Work Order';
-        document.getElementById('woForm').reset();
-        idEl.value = '';
-        idEl.readOnly = false;
-        populateMachineSelect('woMesinId');
-      }
-      openModal('woModal');
-    }
-
-    async function submitWorkOrderForm(event) {
-      event.preventDefault();
-      if (!ensureApiConfigured()) return;
-      const action = document.getElementById('woMode').value;
-      const btn = document.getElementById('woSubmitBtn');
-      const rawId = document.getElementById('woId').value.trim();
-
-      const data = {
-        mesin_id: document.getElementById('woMesinId').value,
-        produk: document.getElementById('woProduk').value.trim(),
-        target: Math.max(0, toNumber(document.getElementById('woTarget').value)),
-        selesai: Math.max(0, toNumber(document.getElementById('woSelesai').value)),
-        status: document.getElementById('woStatus').value,
-        deadline: document.getElementById('woDeadline').value
-      };
-      if (action === 'update' || rawId) data.id = rawId;
-
-      state.isMutating = true;
-      setButtonBusy(btn, true, 'Menyimpan...', 'Simpan');
-      try {
-        await postApi({ action, sheet: 'WorkOrders', data });
-        showToast(action === 'create' ? 'Work Order berhasil ditambahkan.' : 'Work Order berhasil diperbarui.', 'success');
-        state.isMutating = false;
-        closeModal('woModal');
-        await fetchAllData(false);
-      } catch (err) {
-        showToast(`Gagal menyimpan Work Order: ${err.message || err}`, 'error');
-      } finally {
-        state.isMutating = false;
-        setButtonBusy(btn, false, 'Menyimpan...', 'Simpan');
-      }
-    }
-
-    // --- CRUD: DOWNTIME ---
-    function openDowntimeModal(editId = null) {
-      if (!ensureApiConfigured()) return;
-      const mode = document.getElementById('dtMode');
-      const idEl = document.getElementById('dtId');
-      const title = document.getElementById('dtModalTitle');
-
-      if (editId) {
-        const d = state.data.Downtime.find(item => item.id === editId);
-        if (!d) return;
-        mode.value = 'update';
-        title.textContent = `Edit Downtime — ${d.id}`;
-        idEl.value = d.id;
-        idEl.readOnly = true;
-        populateMachineSelect('dtMesinId', d.mesin_id);
-        document.getElementById('dtKategori').value = d.kategori;
-        document.getElementById('dtDurasi').value = d.durasi_menit;
-        document.getElementById('dtStatus').value = d.status;
-        document.getElementById('dtKeterangan').value = d.keterangan;
-      } else {
-        mode.value = 'create';
-        title.textContent = 'Lapor Downtime';
-        document.getElementById('dtForm').reset();
-        idEl.value = '';
-        idEl.readOnly = false;
-        populateMachineSelect('dtMesinId');
-      }
-      openModal('dtModal');
-    }
-
-    async function submitDowntimeForm(event) {
-      event.preventDefault();
-      if (!ensureApiConfigured()) return;
-      const action = document.getElementById('dtMode').value;
-      const btn = document.getElementById('dtSubmitBtn');
-      const rawId = document.getElementById('dtId').value.trim();
-
-      const data = {
-        mesin_id: document.getElementById('dtMesinId').value,
-        kategori: document.getElementById('dtKategori').value,
-        durasi_menit: Math.max(0, toNumber(document.getElementById('dtDurasi').value)),
-        status: document.getElementById('dtStatus').value,
-        keterangan: document.getElementById('dtKeterangan').value.trim()
-      };
-      if (action === 'update' || rawId) data.id = rawId;
-
-      state.isMutating = true;
-      setButtonBusy(btn, true, 'Menyimpan...', 'Simpan');
-      try {
-        await postApi({ action, sheet: 'Downtime', data });
-        showToast(action === 'create' ? 'Laporan downtime berhasil ditambahkan.' : 'Laporan downtime berhasil diperbarui.', 'success');
-        state.isMutating = false;
-        closeModal('dtModal');
-        await fetchAllData(false);
-      } catch (err) {
-        showToast(`Gagal menyimpan downtime: ${err.message || err}`, 'error');
-      } finally {
-        state.isMutating = false;
-        setButtonBusy(btn, false, 'Menyimpan...', 'Simpan');
-      }
-    }
-
-    // --- DELETE (KUSTOM) ---
-    function openDeleteModal(sheet, id, label) {
-      if (!ensureApiConfigured()) return;
-      state.pendingDelete = { sheet, id, label };
-      document.getElementById('deleteTargetSheet').textContent = sheet;
-      document.getElementById('deleteTargetLabel').textContent = label || id;
-      openModal('deleteModal');
-    }
-
-    async function executeDelete() {
-      const target = state.pendingDelete;
-      if (!target) return;
-      const btn = document.getElementById('confirmDeleteBtn');
-
-      state.isMutating = true;
-      setButtonBusy(btn, true, 'Menghapus...', 'Hapus');
-      try {
-        await postApi({ action: 'delete', sheet: target.sheet, id: target.id });
-        showToast(`${target.id} berhasil dihapus dari tab ${target.sheet}.`, 'success');
-        state.isMutating = false;
-        closeModal('deleteModal');
-        state.pendingDelete = null;
-        await fetchAllData(false);
-      } catch (err) {
-        showToast(`Gagal menghapus data: ${err.message || err}`, 'error');
-      } finally {
-        state.isMutating = false;
-        setButtonBusy(btn, false, 'Hapus', 'Hapus');
-      }
-    }
-
-    // --- PENGATURAN API ---
-    async function saveAndConnectApi() {
-      const url = document.getElementById('apiUrlInput').value.trim();
-      const refreshSec = Number(document.getElementById('autoRefreshSelect').value) || 0;
-      const btn = document.getElementById('saveApiBtn');
-
-      if (!isValidGasUrl(url)) {
-        showToast('URL tidak valid. Harus diawali https:// dan berakhiran /exec.', 'error');
+      if (!rows.length) {
+        $('tbodyMesin').innerHTML = emptyMessage(8, 'data mesin');
         return;
       }
 
-      localStorage.setItem(STORAGE_KEYS.apiUrl, url);
-      localStorage.setItem(STORAGE_KEYS.refreshSec, String(refreshSec));
-      state.apiUrl = url;
-      state.urlSource = 'localStorage';
-      state.refreshSec = refreshSec;
-      setupAutoRefresh();
+      const statuses = ['Running', 'Idle', 'Downtime', 'Maintenance'];
+      $('tbodyMesin').innerHTML = rows.map((m) => {
+        const out = num(m.output);
+        const tgt = num(m.target);
+        const rej = num(m.reject);
+        const yieldVal = out > 0 ? Math.max(0, Math.min(100, ((out - rej) / out) * 100)) : 0;
+        const pct = tgt > 0 ? Math.min(100, (out / tgt) * 100) : 0;
+        const barColor = pct >= 80 ? '#10b981' : pct >= 55 ? '#f59e0b' : '#ef4444';
+        const stClass = badgeClass(m.status);
 
-      setButtonBusy(btn, true, 'Menghubungkan...', 'Simpan & Hubungkan');
-      try {
-        await fetchAllData(true);
-      } finally {
-        setButtonBusy(btn, false, 'Menghubungkan...', 'Simpan & Hubungkan');
-      }
+        const options = statuses.map((s) =>
+          `<option value="${s}" ${m.status === s ? 'selected' : ''}>${s}</option>`
+        ).join('');
+
+        return `
+          <tr>
+            <td>
+              <div class="cell-primary tabular">${escapeHtml(m.id)}</div>
+              <div class="cell-sub">${escapeHtml(m.nama)}</div>
+            </td>
+            <td>${escapeHtml(m.area || '-')}</td>
+            <td>
+              <select class="status-select ${stClass}" data-action="status-mesin" data-id="${escapeHtml(m.id)}" aria-label="Status ${escapeHtml(m.id)}">
+                ${options}
+              </select>
+            </td>
+            <td class="tabular">
+              <div style="font-weight:600">${out > 0 ? yieldVal.toFixed(1) + '%' : '—'}</div>
+              <div class="cell-sub">Reject: ${fmt(rej)}</div>
+            </td>
+            <td>
+              <div class="progress-cell">
+                <div class="progress-bar"><div class="progress-fill" style="width:${pct.toFixed(1)}%;background:${barColor}"></div></div>
+                <span class="tabular" style="font-size:12px;white-space:nowrap">${fmt(out)} / ${fmt(tgt)}</span>
+              </div>
+            </td>
+            <td>${escapeHtml(m.operator || '-')}</td>
+            <td class="tabular cell-sub">${escapeHtml(shortTime(m.updated_at) || '-')}</td>
+            <td>
+              <div class="actions">
+                <button class="btn btn-ghost btn-sm" data-action="edit" data-sheet="Mesin" data-id="${escapeHtml(m.id)}">Edit</button>
+                <button class="btn btn-ghost btn-sm" style="color:#f87171" data-action="delete" data-sheet="Mesin" data-id="${escapeHtml(m.id)}">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
-    async function testApiConnection() {
-      const url = document.getElementById('apiUrlInput').value.trim();
-      const btn = document.getElementById('testApiBtn');
-      if (!isValidGasUrl(url)) {
-        showToast('Masukkan URL Web App valid (diawali https:// dan berakhiran /exec).', 'error');
+    function renderWoTable() {
+      const rows = state.WorkOrders.filter((w) => {
+        if (state.filterWo !== 'ALL' && w.status !== state.filterWo) return false;
+        return matchesSearch(w);
+      });
+
+      if (!rows.length) {
+        $('tbodyWo').innerHTML = emptyMessage(8, 'Work Order');
         return;
       }
 
-      setButtonBusy(btn, true, 'Menguji...', 'Tes Koneksi');
-      try {
-        const json = await fetchFromUrl(url);
-        const mc = Array.isArray(json.data.Mesin) ? json.data.Mesin.length : 0;
-        const wo = Array.isArray(json.data.WorkOrders) ? json.data.WorkOrders.length : 0;
-        const dt = Array.isArray(json.data.Downtime) ? json.data.Downtime.length : 0;
-        showToast(`Koneksi OK — Mesin: ${mc}, WorkOrders: ${wo}, Downtime: ${dt} baris.`, 'success');
-      } catch (err) {
-        showToast(`Tes koneksi gagal: ${err.message || err}`, 'error');
-      } finally {
-        setButtonBusy(btn, false, 'Menguji...', 'Tes Koneksi');
-      }
+      $('tbodyWo').innerHTML = rows.map((w) => {
+        const done = num(w.selesai);
+        const tgt = num(w.target);
+        const pct = tgt > 0 ? Math.min(100, (done / tgt) * 100) : 0;
+        const barColor = pct >= 100 ? '#10b981' : pct >= 50 ? '#3b82f6' : '#f59e0b';
+
+        return `
+          <tr>
+            <td class="cell-primary tabular">${escapeHtml(w.id)}</td>
+            <td class="tabular">${escapeHtml(w.mesin_id || '-')}</td>
+            <td>${escapeHtml(w.produk || '-')}</td>
+            <td>
+              <div class="progress-cell">
+                <div class="progress-bar"><div class="progress-fill" style="width:${pct.toFixed(1)}%;background:${barColor}"></div></div>
+                <span class="tabular" style="font-size:12px;white-space:nowrap">${fmt(done)} / ${fmt(tgt)} (${pct.toFixed(0)}%)</span>
+              </div>
+            </td>
+            <td><span class="badge ${badgeClass(w.status)}">${escapeHtml(w.status || '-')}</span></td>
+            <td class="tabular">${escapeHtml(w.deadline || '-')}</td>
+            <td class="tabular cell-sub">${escapeHtml(w.updated_at || '-')}</td>
+            <td>
+              <div class="actions">
+                <button class="btn btn-ghost btn-sm" data-action="edit" data-sheet="WorkOrders" data-id="${escapeHtml(w.id)}">Edit</button>
+                <button class="btn btn-ghost btn-sm" style="color:#f87171" data-action="delete" data-sheet="WorkOrders" data-id="${escapeHtml(w.id)}">Hapus</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
-    function clearSavedApiUrl() {
-      localStorage.removeItem(STORAGE_KEYS.apiUrl);
-      const resolved = resolveApiUrl();
-      state.apiUrl = resolved.url;
-      state.urlSource = resolved.source;
-      state.data = { Mesin: [], WorkOrders: [], Downtime: [], updatedAt: '' };
-      document.getElementById('apiUrlInput').value = state.apiUrl;
-      setupAutoRefresh();
+    function renderDtTable() {
+      const rows = state.Downtime.filter((d) => {
+        if (state.filterDt !== 'ALL') {
+          if (state.filterDt === 'Closed') {
+            if (!isClosedStatus(d.status)) return false;
+          } else if (d.status !== state.filterDt) {
+            return false;
+          }
+        }
+        return matchesSearch(d);
+      });
 
-      if (state.apiUrl) {
-        showToast('URL localStorage dihapus. Kembali menggunakan DEFAULT_API_URL.', 'info');
-        fetchAllData(true);
+      if (!rows.length) {
+        $('tbodyDt').innerHTML = emptyMessage(8, 'log downtime');
+        return;
+      }
+
+      $('tbodyDt').innerHTML = rows.map((d) => `
+        <tr>
+          <td class="cell-primary tabular">${escapeHtml(d.id)}</td>
+          <td class="tabular">${escapeHtml(d.mesin_id || '-')}</td>
+          <td>${escapeHtml(d.kategori || '-')}</td>
+          <td style="max-width:300px">${escapeHtml(d.keterangan || '-')}</td>
+          <td class="tabular">${fmt(d.durasi_menit)} mnt</td>
+          <td><span class="badge ${badgeClass(d.status)}">${escapeHtml(d.status || '-')}</span></td>
+          <td class="tabular cell-sub">${escapeHtml(d.created_at || '-')}</td>
+          <td>
+            <div class="actions">
+              <button class="btn btn-ghost btn-sm" data-action="edit" data-sheet="Downtime" data-id="${escapeHtml(d.id)}">Edit</button>
+              <button class="btn btn-ghost btn-sm" style="color:#f87171" data-action="delete" data-sheet="Downtime" data-id="${escapeHtml(d.id)}">Hapus</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Modal Helpers
+    const openModal = (id) => $(id).classList.add('open');
+    const closeModal = (id) => $(id).classList.remove('open');
+
+    function openMesinModal(item = null) {
+      editModes.Mesin = item ? item.id : null;
+      $('modalMesinTitle').textContent = item ? `Edit Mesin ${item.id}` : 'Tambah Mesin';
+      $('mId').value = item ? item.id : '';
+      $('mId').disabled = Boolean(item);
+      $('mArea').value = item ? (item.area || '') : '';
+      $('mNama').value = item ? (item.nama || '') : '';
+      $('mStatus').value = item ? (item.status || 'Running') : 'Running';
+      $('mOperator').value = item ? (item.operator || '') : '';
+      $('mTarget').value = item ? num(item.target) : 0;
+      $('mOutput').value = item ? num(item.output) : 0;
+      $('mReject').value = item ? num(item.reject) : 0;
+      openModal('modalMesin');
+    }
+
+    function openWoModal(item = null) {
+      editModes.WorkOrders = item ? item.id : null;
+      $('modalWoTitle').textContent = item ? `Edit Work Order ${item.id}` : 'Tambah Work Order';
+      $('wId').value = item ? item.id : '';
+      $('wId').disabled = Boolean(item);
+      $('wMesin').value = item ? (item.mesin_id || '') : '';
+      $('wProduk').value = item ? (item.produk || '') : '';
+      $('wTarget').value = item ? num(item.target) : 0;
+      $('wSelesai').value = item ? num(item.selesai) : 0;
+      $('wStatus').value = item ? (item.status || 'Berjalan') : 'Berjalan';
+      $('wDeadline').value = item ? (item.deadline || '') : '';
+      openModal('modalWo');
+    }
+
+    function openDtModal(item = null) {
+      editModes.Downtime = item ? item.id : null;
+      $('modalDtTitle').textContent = item ? `Edit Downtime ${item.id}` : 'Lapor Downtime';
+      $('dId').value = item ? item.id : '';
+      $('dId').disabled = Boolean(item);
+      $('dMesin').value = item ? (item.mesin_id || '') : '';
+      $('dKategori').value = item ? (item.kategori || 'Mekanikal') : 'Mekanikal';
+      $('dStatus').value = item ? (item.status || 'Open') : 'Open';
+      $('dDurasi').value = item ? num(item.durasi_menit) : 0;
+      $('dKet').value = item ? (item.keterangan || '') : '';
+      openModal('modalDt');
+    }
+
+    function openDeleteConfirm(sheet, id) {
+      pendingDelete = { sheet, id };
+      $('confirmText').textContent = `Hapus data ${id} dari sheet ${sheet}? Tindakan ini tidak bisa dibatalkan.`;
+      openModal('modalConfirm');
+    }
+
+    // Export CSV (UTF-8 BOM)
+    function exportCsv(sheetName) {
+      const data = state[sheetName] || [];
+      if (!data.length) {
+        showToast(`Tidak ada data ${sheetName} untuk diexport.`, 'err');
+        return;
+      }
+      const headers = Object.keys(data[0]);
+      const esc = (v) => {
+        const s = String(v ?? '').replace(/"/g, '""');
+        return /[",\n\r]/.test(s) ? `"${s}"` : s;
+      };
+      const csv = '\uFEFF' + [
+        headers.map(esc).join(','),
+        ...data.map((row) => headers.map((h) => esc(row[h])).join(','))
+      ].join('\r\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ProdMon_${sheetName}_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`CSV ${sheetName} berhasil diunduh.`);
+    }
+
+    // Sidebar Toggle
+    function toggleSidebar() {
+      if (window.innerWidth <= 900) {
+        document.body.classList.toggle('sidebar-mobile-open');
       } else {
-        state.connectionStatus = 'unconfigured';
-        state.lastError = '';
-        renderAll();
-        showToast('URL tersimpan telah dihapus.', 'info');
+        document.body.classList.toggle('sidebar-collapsed');
       }
     }
 
-    function handleAutoRefreshChange() {
-      const sec = Number(document.getElementById('autoRefreshSelect').value) || 0;
-      state.refreshSec = sec;
-      localStorage.setItem(STORAGE_KEYS.refreshSec, String(sec));
-      setupAutoRefresh();
-      showToast(sec > 0 ? `Auto-refresh diatur setiap ${sec} detik.` : 'Auto-refresh dimatikan.', 'info');
-    }
+    // Event Bindings
+    function bindEvents() {
+      // Navigation
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.view;
+          state.view = target;
+          document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${target}`));
+          document.body.classList.remove('sidebar-mobile-open');
+          if (target === 'ringkasan' && outputChart) outputChart.resize();
+        });
+      });
 
-    // --- EXPORT CSV (UTF-8 BOM) ---
-    function exportMachinesCSV() {
-      downloadCSV(
-        'data-mesin.csv',
-        ['ID', 'Nama', 'Area', 'Status', 'Target', 'Output', 'Reject', 'Operator', 'Updated At'],
-        state.data.Mesin.map(m => [m.id, m.nama, m.area, m.status, m.target, m.output, m.reject, m.operator, m.updated_at])
-      );
-    }
+      $('btnToggleSidebar').addEventListener('click', toggleSidebar);
+      $('sidebarBackdrop').addEventListener('click', () => document.body.classList.remove('sidebar-mobile-open'));
 
-    function exportWorkOrdersCSV() {
-      downloadCSV(
-        'data-work-orders.csv',
-        ['No. WO', 'Mesin ID', 'Produk', 'Target', 'Selesai', 'Status', 'Target Tanggal', 'Updated At'],
-        state.data.WorkOrders.map(w => [w.id, w.mesin_id, w.produk, w.target, w.selesai, w.status, w.deadline, w.updated_at])
-      );
-    }
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+          e.preventDefault();
+          toggleSidebar();
+        } else if (e.key === 'Escape') {
+          document.querySelectorAll('.modal-overlay.open').forEach((m) => m.classList.remove('open'));
+          document.body.classList.remove('sidebar-mobile-open');
+        }
+      });
 
-    function exportDowntimeCSV() {
-      downloadCSV(
-        'log-downtime.csv',
-        ['ID', 'Mesin ID', 'Kategori', 'Keterangan', 'Durasi (menit)', 'Status', 'Waktu Lapor'],
-        state.data.Downtime.map(d => [d.id, d.mesin_id, d.kategori, d.keterangan, d.durasi_menit, d.status, d.created_at])
-      );
-    }
+      // Global Search & Refresh
+      $('globalSearch').addEventListener('input', (e) => {
+        state.search = e.target.value.trim();
+        renderMesinTable();
+        renderWoTable();
+        renderDtTable();
+      });
 
-    // =========================================================================
-    // 7. EVENT LISTENERS & INISIALISASI
-    // =========================================================================
-    window.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+      $('btnRefresh').addEventListener('click', () => fetchData(false));
+      $('btnRetry').addEventListener('click', () => fetchData(false));
+
+      // Filter Pills
+      const bindPills = (containerId, stateKey, renderFn) => {
+        $(containerId).addEventListener('click', (e) => {
+          const btn = e.target.closest('.pill');
+          if (!btn) return;
+          state[stateKey] = btn.dataset.filter;
+          $(containerId).querySelectorAll('.pill').forEach((p) => p.classList.toggle('active', p === btn));
+          renderFn();
+        });
+      };
+      bindPills('mesinFilters', 'filterMesin', renderMesinTable);
+      bindPills('woFilters', 'filterWo', renderWoTable);
+      bindPills('dtFilters', 'filterDt', renderDtTable);
+
+      // Add & Export Buttons
+      $('btnAddMesin').addEventListener('click', () => openMesinModal());
+      $('btnAddWo').addEventListener('click', () => openWoModal());
+      $('btnAddDt').addEventListener('click', () => openDtModal());
+      $('btnQuickDowntime').addEventListener('click', () => openDtModal());
+
+      document.querySelectorAll('[data-export]').forEach((btn) => {
+        btn.addEventListener('click', () => exportCsv(btn.dataset.export));
+      });
+
+      // Close Modals
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+      document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) overlay.classList.remove('open');
+        });
+      });
+
+      // Delegated Table Actions (Edit / Delete / Inline Status)
+      document.querySelector('.content').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const { action, sheet, id } = btn.dataset;
+        if (action === 'delete') {
+          openDeleteConfirm(sheet, id);
+          return;
+        }
+        if (action === 'edit') {
+          const item = (state[sheet] || []).find((r) => String(r.id) === String(id));
+          if (!item) return;
+          if (sheet === 'Mesin') openMesinModal(item);
+          if (sheet === 'WorkOrders') openWoModal(item);
+          if (sheet === 'Downtime') openDtModal(item);
+        }
+      });
+
+      $('tbodyMesin').addEventListener('change', async (e) => {
+        const sel = e.target.closest('select[data-action="status-mesin"]');
+        if (!sel) return;
+        const id = sel.dataset.id;
+        const newStatus = sel.value;
+        const prev = (state.Mesin.find((m) => String(m.id) === String(id)) || {}).status;
+
+        sel.disabled = true;
+        try {
+          await postAction({ action: 'update', sheet: 'Mesin', data: { id, status: newStatus } });
+          showToast(`Status ${id} diubah ke ${newStatus}.`);
+          await fetchData(true);
+        } catch (err) {
+          sel.value = prev;
+          showToast(`Gagal mengubah status: ${err.message}`, 'err');
+        } finally {
+          sel.disabled = false;
+        }
+      });
+
+      // Submit Form: Mesin
+      $('formMesin').addEventListener('submit', async (e) => {
         e.preventDefault();
-        toggleSidebar();
-      } else if (e.key === 'Escape') {
-        ['machineModal', 'woModal', 'dtModal', 'deleteModal'].forEach(closeModal);
+        const btn = $('btnSubmitMesin');
+        const isEdit = Boolean(editModes.Mesin);
+        const data = {
+          nama: $('mNama').value.trim(),
+          area: $('mArea').value.trim(),
+          status: $('mStatus').value,
+          operator: $('mOperator').value.trim(),
+          target: num($('mTarget').value),
+          output: num($('mOutput').value),
+          reject: num($('mReject').value)
+        };
+        const customId = $('mId').value.trim();
+        if (isEdit) data.id = editModes.Mesin;
+        else if (customId) data.id = customId;
+
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+        try {
+          await postAction({ action: isEdit ? 'update' : 'create', sheet: 'Mesin', data });
+          closeModal('modalMesin');
+          showToast(isEdit ? `Mesin ${data.id} diperbarui.` : 'Mesin baru ditambahkan.');
+          await fetchData(true);
+        } catch (err) {
+          showToast(`Gagal menyimpan Mesin: ${err.message}`, 'err');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan';
+        }
+      });
+
+      // Submit Form: Work Order
+      $('formWo').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('btnSubmitWo');
+        const isEdit = Boolean(editModes.WorkOrders);
+        const data = {
+          mesin_id: $('wMesin').value.trim(),
+          produk: $('wProduk').value.trim(),
+          target: num($('wTarget').value),
+          selesai: num($('wSelesai').value),
+          status: $('wStatus').value,
+          deadline: $('wDeadline').value
+        };
+        const customId = $('wId').value.trim();
+        if (isEdit) data.id = editModes.WorkOrders;
+        else if (customId) data.id = customId;
+
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+        try {
+          await postAction({ action: isEdit ? 'update' : 'create', sheet: 'WorkOrders', data });
+          closeModal('modalWo');
+          showToast(isEdit ? `Work Order ${data.id} diperbarui.` : 'Work Order baru ditambahkan.');
+          await fetchData(true);
+        } catch (err) {
+          showToast(`Gagal menyimpan Work Order: ${err.message}`, 'err');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan';
+        }
+      });
+
+      // Submit Form: Downtime
+      $('formDt').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('btnSubmitDt');
+        const isEdit = Boolean(editModes.Downtime);
+        const data = {
+          mesin_id: $('dMesin').value.trim(),
+          kategori: $('dKategori').value,
+          status: $('dStatus').value,
+          durasi_menit: num($('dDurasi').value),
+          keterangan: $('dKet').value.trim()
+        };
+        const customId = $('dId').value.trim();
+        if (isEdit) data.id = editModes.Downtime;
+        else if (customId) data.id = customId;
+
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+        try {
+          await postAction({ action: isEdit ? 'update' : 'create', sheet: 'Downtime', data });
+          closeModal('modalDt');
+          showToast(isEdit ? `Downtime ${data.id} diperbarui.` : 'Laporan downtime terkirim.');
+          await fetchData(true);
+        } catch (err) {
+          showToast(`Gagal menyimpan Downtime: ${err.message}`, 'err');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan';
+        }
+      });
+
+      // Confirm Delete
+      $('btnConfirmDelete').addEventListener('click', async () => {
+        if (!pendingDelete) return;
+        const { sheet, id } = pendingDelete;
+        const btn = $('btnConfirmDelete');
+        btn.disabled = true;
+        btn.textContent = 'Menghapus...';
+        try {
+          await postAction({ action: 'delete', sheet, id });
+          closeModal('modalConfirm');
+          pendingDelete = null;
+          showToast(`Data ${id} dihapus dari ${sheet}.`);
+          await fetchData(true);
+        } catch (err) {
+          showToast(`Gagal menghapus data: ${err.message}`, 'err');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Hapus';
+        }
+      });
+
+      // Auto-resize Chart when sidebar toggles or window resizes
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => {
+          if (outputChart) outputChart.resize();
+        }).observe($('chartWrap'));
       }
-    });
+    }
 
-    const chartResizeObserver = new ResizeObserver(() => {
-      if (outputChart) outputChart.resize();
-    });
-
-    window.addEventListener('DOMContentLoaded', () => {
-      if (window.innerWidth >= 1024 && localStorage.getItem(STORAGE_KEYS.sidebarCollapsed) === '1') {
-        document.getElementById('sidebar').classList.add('desktop-collapsed');
-      }
-
-      document.getElementById('apiUrlInput').value = state.apiUrl;
-      document.getElementById('autoRefreshSelect').value = String(state.refreshSec);
-      chartResizeObserver.observe(document.getElementById('chartWrapper'));
-
-      navigate('overview');
-      renderAll();
-      setupAutoRefresh();
-
-      if (state.apiUrl) {
-        fetchAllData(false);
-      }
-    });
+    // Init
+    bindEvents();
+    fetchData(false);
+    if (isConfigured() && CONFIG.AUTO_REFRESH_SECONDS > 0) {
+      refreshTimer = setInterval(() => fetchData(true), CONFIG.AUTO_REFRESH_SECONDS * 1000);
+    }
   </script>
 </body>
 </html>
